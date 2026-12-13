@@ -298,14 +298,14 @@ export type TilesSolveResult = { status: 'solved'; pairs: [number, number][] } |
 export function solveTiles(g: TileGeometry, keys: ArrayLike<number>, aliveIn: ArrayLike<number>, maxNodes = 50_000): TilesSolveResult {
   // Restarts with growing budgets and a little seeded noise in the move order
   // tame the heavy tail of plain DFS on large layouts.
-  let budget = Math.min(maxNodes, 1500);
+  let budget = Math.min(maxNodes, 400);
   let spent = 0;
   for (let run = 0; spent < maxNodes; run++) {
     const limit = Math.min(budget, maxNodes - spent);
     const r = solveOnce(g, keys, aliveIn, limit, run === 0 ? null : new Rng(`tiles-solve:${run}`));
     if (r.status !== 'unknown') return r;
     spent += limit;
-    budget = Math.ceil(budget * 1.5);
+    budget = Math.ceil(budget * 1.25);
   }
   return { status: 'unknown' };
 }
@@ -415,7 +415,7 @@ function solveOnce(g: TileGeometry, keys: ArrayLike<number>, aliveIn: ArrayLike<
       if (list.length < 2) continue;
       const closes = count.get(key) === 2 ? 4 : 0;
       for (let x = 0; x < list.length; x++)
-        for (let y = x + 1; y < list.length; y++) cands.push({ a: list[x]!, b: list[y]!, score: blocks(list[x]!) + blocks(list[y]!) + closes + (noise ? noise.next() * 6 : 0) });
+        for (let y = x + 1; y < list.length; y++) cands.push({ a: list[x]!, b: list[y]!, score: blocks(list[x]!) + blocks(list[y]!) + closes + (noise ? noise.next() * 10 : 0) });
     }
     cands.sort((p, q) => q.score - p.score);
     for (const c of cands) {
