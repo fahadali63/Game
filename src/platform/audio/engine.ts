@@ -13,6 +13,7 @@
  */
 import type { AmbienceId, Settings } from '../../engine/meta/settings';
 import { AMBIENCE, SOUNDS, allSfxFiles, type SoundId } from './manifest';
+import { hasOwn } from '../../engine/core/util';
 import { GenerativeMusic } from './music';
 
 export interface PlayOptions {
@@ -166,7 +167,7 @@ export class AudioEngine {
 
   /** Fire-and-forget sound effect. Returns false when skipped. */
   play(id: SoundId, opts: PlayOptions = {}): boolean {
-    const def = SOUNDS[id];
+    const def = hasOwn(SOUNDS, id) ? SOUNDS[id] : undefined;
     const ctx = this.ctx;
     if (!def || !ctx || ctx.state !== 'running' || this.settings?.muted) return false;
     const t = this.now();
@@ -206,7 +207,7 @@ export class AudioEngine {
   /** Fade one ambience layer to a level (0 = off). */
   setLayer(id: AmbienceId, level: number): void {
     const ctx = this.ctx;
-    const def = AMBIENCE[id];
+    const def = hasOwn(AMBIENCE, id) ? AMBIENCE[id] : undefined;
     if (!ctx || !def) return;
     const target = Math.max(0, Math.min(1, level)) * def.gain;
     let layer = this.layers.get(id);

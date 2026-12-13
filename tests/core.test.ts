@@ -307,8 +307,8 @@ describe('Emitter', () => {
     expect(fn).not.toHaveBeenCalled();
   });
 
-  // BUG (low): once() registers an internal wrapper so off(type, originalFn) cannot cancel it.
-  it.fails('off(type, fn) also cancels a listener registered with once(type, fn)', () => {
+  // Fixed bug (low): once() registers an internal wrapper so off(type, originalFn) cannot cancel it.
+  it('off(type, fn) also cancels a listener registered with once(type, fn)', () => {
     const e = new Emitter<Ev>();
     const fn = vi.fn();
     e.once('a', fn);

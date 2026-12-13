@@ -577,15 +577,15 @@ describe('LanternGame', () => {
     expect(grid[seg0[2]!]).toBe(0);
   });
 
-  // BUG (medium): a null entry inside LanternSave.paths makes isValidPath dereference null.
-  it.fails('fromSave tolerates null / undefined path entries', () => {
+  // Fixed bug (medium): a null entry inside LanternSave.paths makes isValidPath dereference null.
+  it('fromSave tolerates null / undefined path entries', () => {
     const p = puzzle(1, 'nullpath');
     expect(() => LanternGame.fromSave({ puzzle: p, moves: 0, hintsUsed: 0, paths: [null as never, undefined as never] })).not.toThrow();
   });
 
-  // BUG (low): dragTo does not bounds-check, so cell indices outside the grid (that still look
+  // Fixed bug (low): dragTo does not bounds-check, so cell indices outside the grid (that still look
   // "adjacent" by row/col arithmetic, e.g. width*height or -width) are appended to the path.
-  it.fails('dragTo ignores cells outside the grid', () => {
+  it('dragTo ignores cells outside the grid', () => {
     const p = puzzle(1, 'oob');
     const g = new LanternGame(p);
     const cells = p.width * p.height;

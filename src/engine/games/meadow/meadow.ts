@@ -4,6 +4,7 @@
  * gathering a bouquet (top tier) or returning a plant to the soil.
  */
 import { Rng, type RngState } from '../../core/rng';
+import { isRecord } from '../../core/util';
 
 export interface MeadowTier {
   tier: number;
@@ -70,7 +71,7 @@ export class MeadowGame {
   private cells: number[];
   private rng: Rng;
   private discoveredSet: Set<number>;
-  private undoSnap: { cells: number[]; rng: RngState; merges: number; bouquets: number; paid: number } | null = null;
+  private undoSnap: { cells: number[]; rng: RngState; merges: number; bouquets: number; sown: number; debtBefore: number; paid: number } | null = null;
   /**
    * Petals that were paid for an action the player then undid. They are
    * subtracted from future rewards, so undo can never be used to farm petals
@@ -91,13 +92,16 @@ export class MeadowGame {
   }
 
   static fromSave(s: MeadowSave): MeadowGame {
-    const g = new MeadowGame({ cols: s.cols, rows: s.rows }, s.rng);
+    const size = (v: unknown, d: number) => (Number.isInteger(v) && (v as number) >= 2 && (v as number) <= 10 ? (v as number) : d);
+    const rngOk = isRecord(s.rng) && ['a', 'b', 'c', 'd'].every((k) => Number.isInteger((s.rng as unknown as Record<string, unknown>)[k]));
+    const g = new MeadowGame({ cols: size(s.cols, DEFAULT_MEADOW.cols), rows: size(s.rows, DEFAULT_MEADOW.rows) }, rngOk ? s.rng : Rng.randomSeed());
     const n = g.cols * g.rows;
+    const cells = Array.isArray(s.cells) ? s.cells : [];
     g.cells = Array.from({ length: n }, (_, i) => {
-      const v = s.cells[i] ?? 0;
+      const v = cells[i] ?? 0;
       return Number.isInteger(v) && v >= 0 && v <= MEADOW_MAX_TIER ? v : 0;
     });
-    g.discoveredSet = new Set([1, ...s.discovered.filter((t) => Number.isInteger(t) && t >= 1 && t <= MEADOW_MAX_TIER)]);
+    g.discoveredSet = new Set([1, ...(Array.isArray(s.discovered) ? s.discovered : []).filter((t) => Number.isInteger(t) && t >= 1 && t <= MEADOW_MAX_TIER)]);
     g.merges = Math.max(0, s.merges | 0);
     g.bouquets = Math.max(0, s.bouquets | 0);
     g.sown = Math.max(0, s.sown | 0);
@@ -164,7 +168,7 @@ export class MeadowGame {
   }
 
   private snapshot(): void {
-    this.undoSnap = { cells: this.cells.slice(), rng: this.rng.state(), merges: this.merges, bouquets: this.bouquets, paid: 0 };
+    this.undoSnap = { cells: this.cells.slice(), rng: this.rng.state(), merges: this.merges, bouquets: this.bouquets, sown: this.sown, debtBefore: this.petalDebt, paid: 0 };
   }
 
   /** Applies outstanding debt to a reward and records what was paid for undo. */
@@ -245,7 +249,9 @@ export class MeadowGame {
     this.rng = Rng.fromState(this.undoSnap.rng);
     this.merges = this.undoSnap.merges;
     this.bouquets = this.undoSnap.bouquets;
-    this.petalDebt += this.undoSnap.paid;
+    this.sown = this.undoSnap.sown;
+    // Restore the debt as it was, plus whatever the undone action actually paid out.
+    this.petalDebt = this.undoSnap.debtBefore + this.undoSnap.paid;
     this.undoSnap = null;
     return [{ type: 'undo' }];
   }

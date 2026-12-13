@@ -184,8 +184,8 @@ export class LanternGame {
   static fromSave(s: LanternSave): LanternGame {
     const g = new LanternGame(s.puzzle);
     // Only accept saved paths that are still structurally valid.
-    s.paths.forEach((p, color) => {
-      if (color < g.committed.length && g.isValidPath(color, p)) g.committed[color] = p.slice();
+    (Array.isArray(s.paths) ? s.paths : []).forEach((p, color) => {
+      if (color < g.committed.length && Array.isArray(p) && g.isValidPath(color, p)) g.committed[color] = p.slice();
     });
     g.removeOverlaps(g.committed);
     g.moves = Math.max(0, s.moves | 0);
@@ -289,6 +289,7 @@ export class LanternGame {
   dragTo(cell: number): LanternEvent[] {
     const d = this.drag;
     if (!d) return [];
+    if (!Number.isInteger(cell) || cell < 0 || cell >= this.width * this.height) return [];
     const head = d.path[d.path.length - 1]!;
     if (cell === head) return [];
     const w = this.width;

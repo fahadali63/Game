@@ -1,5 +1,5 @@
 import { Rng } from '../src/engine/core/rng';
-import { BOUQUET_PETALS, MEADOW_CHAIN, MEADOW_MAX_TIER, MeadowGame, type MeadowEvent } from '../src/engine/games/meadow/meadow';
+import { BOUQUET_PETALS, MEADOW_CHAIN, MEADOW_MAX_TIER, MeadowGame, type MeadowEvent, DEFAULT_MEADOW } from '../src/engine/games/meadow/meadow';
 
 const small = { cols: 3, rows: 3 };
 const petalsOf = (ev: MeadowEvent[]) => ev.reduce((n, e) => n + ('petals' in e ? e.petals : 0), 0);
@@ -182,9 +182,9 @@ describe('Meadow undo and petal debt', () => {
 
   // BUG (high, exploitable): undo adds back only the amount *actually paid*, not the part covered by
   // existing debt, so each undo/re-merge cycle silently burns debt. After enough cycles the merge pays again.
-  // Repro: board [2,2,...]; merge/undo x5 then merge -> total petals = 6 instead of 3 (first discovery 3x).
+  // Repro: board [2,2,...]; merge/undo x5 then merge -> total petals = 4 instead of 3 (first discovery 3x).
   // Fix: in pay() remember {debtBefore, paid}; in undo() set petalDebt = debtBefore + paid.
-  it.fails('repeated undo/redo-merge cycles never pay more than a single payout', () => {
+  it('repeated undo/redo-merge cycles never pay more than a single payout', () => {
     const g = boardGame([2, 2, 0, 0, 0, 0, 0, 0, 0]);
     let total = 0;
     for (let i = 0; i < 6; i++) {
@@ -220,8 +220,8 @@ describe('Meadow undo and petal debt', () => {
     expect(petalsOf(g.drop(0, 1))).toBe(0);
   });
 
-  // BUG (low): `sown` is not part of the undo snapshot, so sow -> undo leaves the counter incremented.
-  it.fails('sow -> undo restores the sown counter', () => {
+  // Fixed bug (low): `sown` is not part of the undo snapshot, so sow -> undo leaves the counter incremented.
+  it('sow -> undo restores the sown counter', () => {
     const g = new MeadowGame(small, 'sown');
     g.sow();
     g.undo();
@@ -266,14 +266,16 @@ describe('Meadow saves', () => {
     expect(MeadowGame.fromSave({ ...base, cells: new Array(30).fill(2) }).board).toHaveLength(9);
   });
 
-  it('fromSave with an invalid size throws RangeError', () => {
+  it('fromSave with an invalid size falls back to the default meadow size', () => {
     const base = new MeadowGame(small, 'sz').toSave();
-    expect(() => MeadowGame.fromSave({ ...base, cols: 0 })).toThrow(RangeError);
+    const g = MeadowGame.fromSave({ ...base, cols: 0 });
+    expect(g.cols).toBe(DEFAULT_MEADOW.cols);
+    expect(g.board.length).toBe(DEFAULT_MEADOW.cols * g.rows);
   });
 
-  // BUG (medium): saves go through SaveStore.sanitizeSave which only checks isRecord, so a record
+  // Fixed bug (medium): saves go through SaveStore.sanitizeSave which only checks isRecord, so a record
   // lacking cells/discovered/rng reaches fromSave and throws TypeError.
-  it.fails('fromSave tolerates a record with missing fields', () => {
+  it('fromSave tolerates a record with missing fields', () => {
     expect(() => MeadowGame.fromSave({ cols: 3, rows: 3 } as never)).not.toThrow();
   });
 });

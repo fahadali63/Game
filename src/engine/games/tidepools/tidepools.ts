@@ -133,6 +133,10 @@ export type SolveResult =
   | { status: 'unsolvable' }
   | { status: 'unknown' };
 
+function exactKey(pools: Pools): string {
+  return pools.map((p) => p.join(',')).join('|');
+}
+
 function canonicalKey(pools: Pools): string {
   return pools
     .map((p) => p.join(','))
@@ -256,6 +260,7 @@ export interface TideSave {
 export class TidePoolsGame {
   private pools: number[][];
   private stack: TideMove[] = [];
+  private plan: { keys: string[]; moves: { from: number; to: number }[] } | null = null;
   hintsUsed = 0;
 
   constructor(readonly puzzle: TidePuzzle) {
@@ -344,8 +349,23 @@ export class TidePoolsGame {
   hint(maxNodes = 150_000): TideHint {
     if (this.solved) return { kind: 'solved' };
     this.hintsUsed++;
+    // Follow one cached plan while the player follows it, so consecutive
+    // hints always make progress (a fresh search could suggest undoing the
+    // previous hint, which made hints ping-pong).
+    const key = exactKey(this.pools);
+    const cached = this.plan?.keys.indexOf(key) ?? -1;
+    if (this.plan && cached >= 0 && cached < this.plan.moves.length) return { kind: 'move', ...this.plan.moves[cached]! };
     const now = solve(this.pools, this.capacity, maxNodes);
-    if (now.status === 'solved' && now.moves[0]) return { kind: 'move', ...now.moves[0] };
+    if (now.status === 'solved' && now.moves[0]) {
+      const keys: string[] = [];
+      let state: number[][] = this.pools.map((p) => p.slice());
+      for (const m of now.moves) {
+        keys.push(exactKey(state));
+        state = applyPour(state, m.from, m.to, this.capacity)!.pools;
+      }
+      this.plan = { keys, moves: now.moves };
+      return { kind: 'move', ...now.moves[0] };
+    }
     // Walk back through history until the position is solvable again.
     const probe = new TidePoolsGame(this.puzzle);
     const replay = this.stack.map((m) => ({ from: m.from, to: m.to }));

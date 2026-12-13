@@ -5,6 +5,7 @@
  * return. Harvesting blooms pays petals and fills the journal.
  */
 import { HOUR, MINUTE } from '../../core/time';
+import { dict, isRecord } from '../../core/util';
 
 export type GrowthStage = 'empty' | 'seed' | 'sprout' | 'young' | 'budding' | 'bloom';
 
@@ -33,7 +34,7 @@ export const SPECIES: readonly Species[] = [
   { id: 'moon-orchid', name: 'Moon Orchid', growMinutes: 1440, yield: 240, cost: 800, blurb: 'Rare and patient. A whole day of growing.' },
 ];
 
-export const SPECIES_BY_ID: Readonly<Record<string, Species>> = Object.fromEntries(SPECIES.map((s) => [s.id, s]));
+export const SPECIES_BY_ID: Readonly<Record<string, Species>> = dict(SPECIES.map((s) => [s.id, s]));
 
 export const WATER_BOOST = 2; // growth speed multiplier while watered
 export const WATER_DURATION = 2 * HOUR;
@@ -127,12 +128,18 @@ export class GardenGame {
 
   constructor(now: number, save?: GardenSave) {
     if (save) {
-      this.plots = save.plots.slice(0, MAX_PLOTS).map((p) => sanitizePlot(p, now));
+      // Every field is optional here: a partial or damaged save keeps what it can.
+      const arr = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+      this.plots = arr<Plot>(save.plots).slice(0, MAX_PLOTS).map((p) => sanitizePlot(p, now));
       while (this.plots.length < STARTING_PLOTS) this.plots.push(emptyPlot(now));
-      this.unlocked = new Set(save.unlockedSpecies.filter((id) => id in SPECIES_BY_ID));
-      this.owned = new Set(save.ownedDecorations.filter((id) => DECORATIONS.some((d) => d.id === id)));
-      this.placed = save.placed.filter((p) => this.owned.has(p.id)).map((p) => ({ id: p.id, x: clamp01(p.x), y: clamp01(p.y) }));
-      this.harvests = Object.fromEntries(Object.entries(save.harvests ?? {}).filter(([k, v]) => k in SPECIES_BY_ID && Number.isFinite(v) && v >= 0));
+      this.unlocked = new Set(arr<string>(save.unlockedSpecies).filter((id) => typeof id === 'string' && id in SPECIES_BY_ID));
+      this.owned = new Set(arr<string>(save.ownedDecorations).filter((id) => DECORATIONS.some((d) => d.id === id)));
+      this.placed = arr<PlacedDecoration>(save.placed)
+        .filter((p) => isRecord(p) && this.owned.has(p.id))
+        .map((p) => ({ id: p.id, x: clamp01(p.x), y: clamp01(p.y) }));
+      this.harvests = Object.fromEntries(
+        Object.entries(isRecord(save.harvests) ? save.harvests : {}).filter(([k, v]) => k in SPECIES_BY_ID && typeof v === 'number' && Number.isFinite(v) && v >= 0),
+      ) as Record<string, number>;
     } else {
       this.plots = Array.from({ length: STARTING_PLOTS }, () => emptyPlot(now));
       this.unlocked = new Set();
@@ -177,7 +184,7 @@ export class GardenGame {
       // A clock that jumped backwards never un-grows a plant; it just waits.
       if (now <= p.updatedAt) return;
       const before = stageFor(p.progress, true);
-      p.progress = Math.min(1, p.progress + growthBetween(species, p.updatedAt, now, p.wateredUntil));
+      p.progress = snap(p.progress + growthBetween(species, p.updatedAt, now, p.wateredUntil));
       p.updatedAt = now;
       const after = stageFor(p.progress, true);
       if (after !== before) events.push({ type: 'stage', plot: i, stage: after });
@@ -190,7 +197,7 @@ export class GardenGame {
     const p = this.plots[plot];
     if (!p) throw new RangeError(`no plot ${plot}`);
     const species = p.species ? SPECIES_BY_ID[p.species]! : null;
-    const progress = species && now > p.updatedAt ? Math.min(1, p.progress + growthBetween(species, p.updatedAt, now, p.wateredUntil)) : p.progress;
+    const progress = species && now > p.updatedAt ? snap(p.progress + growthBetween(species, p.updatedAt, now, p.wateredUntil)) : p.progress;
     return {
       species: p.species,
       progress,
@@ -315,12 +322,17 @@ export function msToBloom(species: Species, progress: number, now: number, water
   return Math.ceil(boostWindow + remaining / perMs);
 }
 
+/** Caps at 1 and absorbs floating point drift from many small ticks. */
+function snap(v: number): number {
+  return v >= 1 - 1e-9 ? 1 : v;
+}
+
 function clamp01(v: number): number {
   return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.5;
 }
 
 function sanitizePlot(p: Plot, now: number): Plot {
-  const valid = p && (p.species === null || (typeof p.species === 'string' && p.species in SPECIES_BY_ID));
+  const valid = isRecord(p) && (p.species === null || (typeof p.species === 'string' && p.species in SPECIES_BY_ID));
   if (!valid) return emptyPlot(now);
   const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
   return {

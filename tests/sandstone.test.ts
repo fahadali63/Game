@@ -329,10 +329,10 @@ describe('sanitizeGarden', () => {
     expect(sanitizeGarden(g.toSave())).toEqual(g.toSave());
   });
 
-  // BUG (medium): kinds/tools are validated with `x in OBJECT_KINDS` / `in RAKE_TOOLS`, which accepts
+  // Fixed bug (medium): kinds/tools are validated with `x in OBJECT_KINDS` / `in RAKE_TOOLS`, which accepts
   // inherited keys ('constructor', 'toString'...). Such an object has radius NaN and breaks overlap checks.
   // Fix: Object.hasOwn(...).
-  it.fails('rejects prototype-key object kinds and stroke tools', () => {
+  it('rejects prototype-key object kinds and stroke tools', () => {
     const g = sanitizeGarden({
       objects: [{ kind: 'constructor', x: 0.5, y: 0.5 }],
       strokes: [{ tool: 'toString', points: [0, 0, 1, 1] }],
@@ -341,7 +341,7 @@ describe('sanitizeGarden', () => {
     expect(g.strokes).toHaveLength(0);
   });
 
-  it.fails('place()/beginStroke() reject prototype-key names', () => {
+  it('place()/beginStroke() reject prototype-key names', () => {
     const g = new SandStoneGame();
     expect(g.place('toString' as never, 0.5, 0.5)).toEqual([{ type: 'blocked' }]);
     expect(g.beginStroke('constructor' as never, 0.1, 0.1)).toEqual([]);

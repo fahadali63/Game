@@ -5,6 +5,7 @@
  */
 import { Capacitor } from '@capacitor/core';
 import type { HapticStrength } from '../engine/meta/settings';
+import { hasOwn } from '../engine/core/util';
 
 export type HapticName =
   | 'tap' // light UI tap
@@ -140,8 +141,8 @@ export class HapticsPlayer {
 
   play(name: HapticName): boolean {
     if (this.strength === 'off') return false;
+    if (!hasOwn(HAPTICS, name)) return false;
     const spec = HAPTICS[name];
-    if (!spec) return false;
     const t = this.now();
     const prev = this.last.get(name);
     if (prev !== undefined && t - prev < this.minGap) return false;

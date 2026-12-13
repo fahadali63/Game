@@ -28,6 +28,8 @@ export interface SlotMeta {
   mode: 'level' | 'daily';
   level?: number;
   day?: string;
+  /** The solve reward for this puzzle was already paid. */
+  rewarded?: boolean;
 }
 
 export interface SaveData {
@@ -136,6 +138,8 @@ export class SaveStore {
   private lastGood: string | null = null;
   /** Number of failed writes, surfaced so the UI can show a gentle warning. */
   writeErrors = 0;
+  /** Called after any failed write (debounced or flushed). */
+  onWriteError: ((errors: number) => void) | null = null;
 
   constructor(
     private kv: KeyValueStore,
@@ -191,6 +195,7 @@ export class SaveStore {
     } catch (err) {
       this.writeErrors++;
       console.error('[stillwater] save failed', err);
+      this.onWriteError?.(this.writeErrors);
     }
   }
 

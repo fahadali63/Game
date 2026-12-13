@@ -105,6 +105,7 @@ export class Stillwater {
     readonly audio: AudioEngine | null,
   ) {
     this.wallet = new Wallet(data.progress);
+    this.store.onWriteError = (errors) => this.events.emit('saveError', { errors });
     this.haptics.strength = data.settings.haptics;
     this.audio?.apply(data.settings);
     if (this.audio) this.audio.onSleep = () => this.events.emit('sleep', {});
@@ -279,14 +280,11 @@ export class Stillwater {
 
   private save(): void {
     this.data.savedAt = this.clock.now();
-    const before = this.store.writeErrors;
     this.store.schedule(this.data);
-    if (this.store.writeErrors > before) this.events.emit('saveError', { errors: this.store.writeErrors });
   }
 
   async flush(): Promise<void> {
     await this.store.flush(this.data);
-    if (this.store.writeErrors > 0) this.events.emit('saveError', { errors: this.store.writeErrors });
   }
 
   exportSave(): string {
@@ -343,6 +341,8 @@ class TideController {
   game: TidePoolsGame;
   mode: 'level' | 'daily' = 'level';
   level = 1;
+  /** Rewards are paid once per puzzle; undo + redo of the last move pays nothing. */
+  rewarded = false;
   /** Pool the player has picked up from (UI selection). */
   selected: number | null = null;
 
@@ -352,6 +352,7 @@ class TideController {
     if (slot) {
       try {
         restored = TidePoolsGame.fromSave(slot);
+        this.rewarded = slot.rewarded === true || restored.solved;
         this.mode = slot.mode === 'daily' && slot.day === dayKey(app.clock.now()) ? 'daily' : 'level';
         this.level = slot.level ?? app.progress.levels.tidepools;
         if (slot.mode === 'daily' && this.mode === 'level') restored = null; // yesterday's daily: move on
@@ -365,12 +366,13 @@ class TideController {
 
   private makeLevel(level: number): TidePoolsGame {
     this.mode = 'level';
+    this.rewarded = false;
     this.level = level;
     return new TidePoolsGame(generateTidePuzzle(`level:${level}`, tideParams(level)));
   }
 
   private persist(): void {
-    this.app.save_.games.tidepools = { ...this.game.toSave(), mode: this.mode, level: this.level, day: dayKey(this.app.clock.now()) };
+    this.app.save_.games.tidepools = { ...this.game.toSave(), mode: this.mode, level: this.level, day: dayKey(this.app.clock.now()), rewarded: this.rewarded };
   }
 
   /** Continue the level ladder (the next unsolved level). */
@@ -384,6 +386,7 @@ class TideController {
 
   playDaily(): TidePoolsGame {
     this.mode = 'daily';
+    this.rewarded = false;
     this.game = new TidePoolsGame(generateTidePuzzle(dailySeed('tidepools', this.app.clock.now()), { colors: 7, capacity: 4, empties: 2 }));
     this.selected = null;
     this.persist();
@@ -450,7 +453,8 @@ class TideController {
 
   private after(events: TideEvent[]): void {
     const solved = events.find((e) => e.type === 'solved');
-    if (solved) {
+    if (solved && !this.rewarded) {
+      this.rewarded = true;
       const s = this.app.stats('tidepools');
       s.completions++;
       const pure = this.game.hintsUsed === 0;
@@ -475,6 +479,7 @@ class LanternController {
   game: LanternGame;
   mode: 'level' | 'daily' = 'level';
   level = 1;
+  rewarded = false;
 
   constructor(private app: Stillwater) {
     const slot = app.save_.games.lanterns;
@@ -482,6 +487,7 @@ class LanternController {
     if (slot) {
       try {
         restored = LanternGame.fromSave(slot);
+        this.rewarded = slot.rewarded === true || restored.solved;
         this.mode = slot.mode === 'daily' && slot.day === dayKey(app.clock.now()) ? 'daily' : 'level';
         this.level = slot.level ?? app.progress.levels.lanterns;
         if (slot.mode === 'daily' && this.mode === 'level') restored = null;
@@ -495,12 +501,13 @@ class LanternController {
 
   private makeLevel(level: number): LanternGame {
     this.mode = 'level';
+    this.rewarded = false;
     this.level = level;
     return new LanternGame(generateLanternPuzzle(`level:${level}`, lanternParams(level)));
   }
 
   private persist(): void {
-    this.app.save_.games.lanterns = { ...this.game.toSave(), mode: this.mode, level: this.level, day: dayKey(this.app.clock.now()) };
+    this.app.save_.games.lanterns = { ...this.game.toSave(), mode: this.mode, level: this.level, day: dayKey(this.app.clock.now()), rewarded: this.rewarded };
   }
 
   playLevel(): LanternGame {
@@ -512,6 +519,7 @@ class LanternController {
 
   playDaily(): LanternGame {
     this.mode = 'daily';
+    this.rewarded = false;
     this.game = new LanternGame(generateLanternPuzzle(dailySeed('lanterns', this.app.clock.now()), { width: 7, height: 7, pairs: 7 }));
     this.persist();
     this.app.changed('lanterns');
@@ -558,7 +566,8 @@ class LanternController {
 
   private after(events: LanternEvent[]): LanternEvent[] {
     const solved = events.find((e): e is Extract<LanternEvent, { type: 'solved' }> => e.type === 'solved');
-    if (solved) {
+    if (solved && !this.rewarded) {
+      this.rewarded = true;
       const s = this.app.stats('lanterns');
       s.completions++;
       const pure = this.game.hintsUsed === 0;

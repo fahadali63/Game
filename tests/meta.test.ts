@@ -194,9 +194,9 @@ describe('Wallet', () => {
     }
   });
 
-  // BUG (medium): earn(NaN) => Math.max(0, NaN) is NaN, so the balance becomes NaN permanently (and Infinity
+  // Fixed bug (medium): earn(NaN) => Math.max(0, NaN) is NaN, so the balance becomes NaN permanently (and Infinity
   // gives an infinite balance). Fix: `const n = Number.isFinite(amount) ? Math.max(0, Math.floor(amount)) : 0`.
-  it.fails('earn ignores NaN and Infinity', () => {
+  it('earn ignores NaN and Infinity', () => {
     const p = defaultProgress();
     const w = new Wallet(p);
     w.earn(NaN);
@@ -205,8 +205,8 @@ describe('Wallet', () => {
     expect(Number.isFinite(w.balance)).toBe(true);
   });
 
-  // BUG (low): fractional costs are checked against the full value but deducted floored (0.5 is free).
-  it.fails('spend of a fractional cost deducts at least what was checked', () => {
+  // Fixed bug (low): fractional costs are checked against the full value but deducted floored (0.5 is free).
+  it('spend of a fractional cost deducts at least what was checked', () => {
     const p = defaultProgress();
     p.petals = 5;
     const w = new Wallet(p);
@@ -230,9 +230,9 @@ describe('recordVisit', () => {
     expect(p.lastDay).toBe('2026-03-10');
   });
 
-  // BUG (low): only lastDay is compared, so a clock/timezone change that revisits an earlier day counts it again
+  // Fixed bug (low): only lastDay is compared, so a clock/timezone change that revisits an earlier day counts it again
   // (days: D1, D2, D1 => daysPlayed 3). Fix: also ignore days <= lastDay (string compare), or keep a visited set.
-  it.fails('revisiting an earlier day (clock moved back) does not add a day', () => {
+  it('revisiting an earlier day (clock moved back) does not add a day', () => {
     const p = defaultProgress();
     recordVisit(p, day(2026, 3, 1));
     recordVisit(p, day(2026, 3, 2));
@@ -275,9 +275,9 @@ describe('dailies', () => {
     expect(isDailyDone(p, 'tidepools', start + 30 * DAY)).toBe(true);
   });
 
-  // BUG (low): pruning runs after inserting; marking a day older than all 90 kept days returns true
+  // Fixed bug (low): pruning runs after inserting; marking a day older than all 90 kept days returns true
   // but immediately deletes it, so isDailyDone stays false and the reward can be claimed repeatedly.
-  it.fails('marking a very old day (clock rolled back >90 days) is not claimable twice', () => {
+  it('marking a very old day (clock rolled back >90 days) is not claimable twice', () => {
     const p = defaultProgress();
     const start = day(2026, 6, 1);
     for (let i = 0; i < 90; i++) markDailyDone(p, 'tidepools', start + i * DAY);

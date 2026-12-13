@@ -402,10 +402,10 @@ describe('GardenGame saves', () => {
     expect(g.isUnlocked('chamomile')).toBe(true);
   });
 
-  // BUG (medium): species validity is checked with `id in SPECIES_BY_ID`, which is true for inherited
+  // Fixed bug (medium): species validity is checked with `id in SPECIES_BY_ID`, which is true for inherited
   // Object.prototype keys ('constructor', 'toString', '__proto__', ...). A tampered save with such a "species"
   // yields growMinutes undefined => NaN progress. Fix: use Object.hasOwn(SPECIES_BY_ID, id) (or a Map).
-  it.fails('save with a prototype-key species ("constructor") is treated as invalid', () => {
+  it('save with a prototype-key species ("constructor") is treated as invalid', () => {
     const now = T0 + HOUR;
     const base = new GardenGame(T0).toSave();
     const g = new GardenGame(now, {
@@ -420,9 +420,9 @@ describe('GardenGame saves', () => {
     expect(Number.isFinite(p.progress)).toBe(true);
   });
 
-  // BUG (medium): the constructor dereferences save.plots / unlockedSpecies / ownedDecorations / placed
+  // Fixed bug (medium): the constructor dereferences save.plots / unlockedSpecies / ownedDecorations / placed
   // unguarded; SaveStore only guarantees "is an object", so a partial save record crashes at startup.
-  it.fails('constructor tolerates a save record with missing arrays', () => {
+  it('constructor tolerates a save record with missing arrays', () => {
     expect(() => new GardenGame(T0, {} as never)).not.toThrow();
   });
 });

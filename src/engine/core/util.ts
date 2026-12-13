@@ -1,5 +1,15 @@
 export const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
+/** True only for the object's own keys (never 'constructor', 'toString', ...). */
+export function hasOwn<T extends object>(obj: T, key: unknown): key is keyof T {
+  return (typeof key === 'string' || typeof key === 'number') && Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+/** A lookup table with no prototype, safe to index with untrusted keys. */
+export function dict<V>(entries: [string, V][]): Readonly<Record<string, V>> {
+  return Object.freeze(Object.assign(Object.create(null) as Record<string, V>, Object.fromEntries(entries)));
+}
+
 export const clamp01 = (v: number): number => clamp(v, 0, 1);
 
 export function isFiniteNumber(v: unknown): v is number {

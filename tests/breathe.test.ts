@@ -129,14 +129,14 @@ describe('breathing patterns', () => {
     }
   });
 
-  // BUG (low): the "done" frame is pinned 1e-6ms before the cycle end, but the 1e-9 s epsilon in secondsLeft is
+  // Fixed bug (low): the "done" frame is pinned 1e-6ms before the cycle end, but the 1e-9 s epsilon in secondsLeft is
   // smaller than that, so a finished session shows a countdown of 1. Fix: if (done) secondsLeft = 0.
-  it.fails('done frame has secondsLeft 0', () => {
+  it('done frame has secondsLeft 0', () => {
     expect(breathAt(BREATH_BY_ID['calm']!, 1e6, 3).secondsLeft).toBe(0);
   });
 
-  // BUG (low): totalCycles = 0 reports cycle -1.
-  it.fails('totalCycles of 0 never reports a negative cycle', () => {
+  // Fixed bug (low): totalCycles = 0 reports cycle -1.
+  it('totalCycles of 0 never reports a negative cycle', () => {
     expect(breathAt(BREATH_BY_ID['calm']!, 0, 0).cycle).toBeGreaterThanOrEqual(0);
   });
 

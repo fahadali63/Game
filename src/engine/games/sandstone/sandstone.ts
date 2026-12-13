@@ -7,7 +7,7 @@
  * frontend scales them to pixels, so a garden looks the same on any phone.
  */
 import { History } from '../../core/undo';
-import { makeId } from '../../core/util';
+import { hasOwn, makeId } from '../../core/util';
 
 export type RakeTool = 'rake3' | 'rake5' | 'comb' | 'finger' | 'smooth';
 
@@ -174,7 +174,7 @@ export class SandStoneGame {
   // ---- raking -----------------------------------------------------------
 
   beginStroke(tool: RakeTool, x: number, y: number, t = 0): SandEvent[] {
-    if (!(tool in RAKE_TOOLS)) return [];
+    if (!hasOwn(RAKE_TOOLS, tool)) return [];
     this.active = { id: makeId('stroke'), tool, points: [round4(clampX(x)), round4(clampY(y, this.g.aspect))] };
     this.lastPointAt = t;
     return [{ type: 'strokeStart', tool }];
@@ -229,7 +229,7 @@ export class SandStoneGame {
   }
 
   place(kind: ObjectKind, x: number, y: number, scale = 1, rotation = 0): SandEvent[] {
-    if (!(kind in OBJECT_KINDS)) return [{ type: 'blocked' }];
+    if (!hasOwn(OBJECT_KINDS, kind)) return [{ type: 'blocked' }];
     if (this.g.objects.length >= MAX_OBJECTS) return [{ type: 'blocked' }];
     const sc = Math.min(1.6, Math.max(0.6, Number.isFinite(scale) ? scale : 1));
     const r = OBJECT_KINDS[kind].radius * sc;
@@ -326,7 +326,7 @@ export function sanitizeGarden(raw: unknown): SandGarden {
   const aspect = sanitizeAspect(Number(g.aspect));
   const theme = SAND_THEMES.includes(g.theme as SandTheme) ? (g.theme as SandTheme) : 'white';
   const objects = (Array.isArray(g.objects) ? g.objects : [])
-    .filter((o): o is SandObject => !!o && (o.kind as string) in OBJECT_KINDS && Number.isFinite(o.x) && Number.isFinite(o.y))
+    .filter((o): o is SandObject => !!o && hasOwn(OBJECT_KINDS, o.kind) && Number.isFinite(o.x) && Number.isFinite(o.y))
     .slice(0, MAX_OBJECTS)
     .map((o) => ({
       id: typeof o.id === 'string' ? o.id : makeId('obj'),
@@ -337,7 +337,7 @@ export function sanitizeGarden(raw: unknown): SandGarden {
       rotation: Number.isFinite(o.rotation) ? o.rotation : 0,
     }));
   const strokes = (Array.isArray(g.strokes) ? g.strokes : [])
-    .filter((s): s is Stroke => !!s && (s.tool as string) in RAKE_TOOLS && Array.isArray(s.points) && s.points.length >= 4 && s.points.length % 2 === 0)
+    .filter((s): s is Stroke => !!s && hasOwn(RAKE_TOOLS, s.tool) && Array.isArray(s.points) && s.points.length >= 4 && s.points.length % 2 === 0)
     .slice(-MAX_STROKES)
     .map((s) => ({
       id: typeof s.id === 'string' ? s.id : makeId('stroke'),

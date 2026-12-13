@@ -1,3 +1,5 @@
+import { dict } from '../core/util';
+
 /**
  * Breathe: a guided breathing companion. Pure timing logic; the frontend draws
  * an expanding shape and the haptics layer pulses on each phase change.
@@ -31,7 +33,7 @@ export const BREATH_PATTERNS: readonly BreathPattern[] = [
   { id: '478', name: 'Sleep', description: 'In for 4, hold for 7, out for 8. Good before bed.', phases: [p('inhale', 4), p('hold', 7), p('exhale', 8)] },
 ];
 
-export const BREATH_BY_ID: Readonly<Record<string, BreathPattern>> = Object.fromEntries(BREATH_PATTERNS.map((x) => [x.id, x]));
+export const BREATH_BY_ID: Readonly<Record<string, BreathPattern>> = dict(BREATH_PATTERNS.map((x) => [x.id, x]));
 
 export function cycleSeconds(pattern: BreathPattern): number {
   return pattern.phases.reduce((s, ph) => s + ph.seconds, 0);
@@ -56,8 +58,9 @@ const ease = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2;
 export function breathAt(pattern: BreathPattern, elapsedMs: number, totalCycles = Infinity): BreathFrame {
   const cycleMs = cycleSeconds(pattern) * 1000;
   const t = Math.max(0, elapsedMs);
+  const cycles = Math.max(1, Math.floor(totalCycles));
   const cycle = Math.floor(t / cycleMs);
-  const done = cycle >= totalCycles;
+  const done = cycle >= cycles;
   let within = done ? cycleMs - 1e-6 : t - cycle * cycleMs;
   let phaseIndex = 0;
   for (; phaseIndex < pattern.phases.length - 1; phaseIndex++) {
@@ -82,12 +85,12 @@ export function breathAt(pattern: BreathPattern, elapsedMs: number, totalCycles 
   if (phase.kind === 'inhale') scale = ease(phaseProgress);
   else if (phase.kind === 'exhale') scale = 1 - ease(phaseProgress);
   return {
-    cycle: Math.min(cycle, totalCycles === Infinity ? cycle : totalCycles - 1),
+    cycle: Math.min(cycle, cycles === Infinity ? cycle : cycles - 1),
     phaseIndex,
     phase,
     phaseProgress,
     scale,
-    secondsLeft: Math.max(0, Math.ceil(phase.seconds - phaseProgress * phase.seconds - 1e-9)),
+    secondsLeft: done ? 0 : Math.max(0, Math.ceil(phase.seconds - phaseProgress * phase.seconds - 1e-9)),
     done,
   };
 }

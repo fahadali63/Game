@@ -108,6 +108,7 @@ export class Wallet {
   }
 
   earn(amount: number): number {
+    if (!Number.isFinite(amount)) return 0;
     const n = Math.max(0, Math.floor(amount));
     this.p.petals += n;
     this.p.lifetimePetals += n;
@@ -115,13 +116,13 @@ export class Wallet {
   }
 
   canAfford(cost: number): boolean {
-    return Number.isFinite(cost) && cost >= 0 && this.p.petals >= cost;
+    return Number.isFinite(cost) && cost >= 0 && this.p.petals >= Math.ceil(cost);
   }
 
   /** Atomic: returns false and changes nothing if the balance is too low. */
   spend(cost: number): boolean {
     if (!this.canAfford(cost)) return false;
-    this.p.petals -= Math.floor(cost);
+    this.p.petals -= Math.ceil(cost);
     return true;
   }
 }
@@ -131,7 +132,8 @@ export class Wallet {
 /** Call on app open/resume. Returns true when this is a new calendar day. */
 export function recordVisit(p: Progress, now: number): boolean {
   const today = dayKey(now);
-  if (p.lastDay === today) return false;
+  // Same day, or the clock moved back to a day already counted: nothing new.
+  if (p.lastDay !== null && today <= p.lastDay) return false;
   p.daysPlayed++;
   p.lastDay = today;
   p.firstDay ??= today;
@@ -150,6 +152,9 @@ export function isDailyDone(p: Progress, game: GameId, now: number): boolean {
 /** Marks today's daily done. Returns false if it already was (no double reward). */
 export function markDailyDone(p: Progress, game: GameId, now: number): boolean {
   const k = dayKey(now);
+  // A date older than the 90 days we keep can never be claimed (clock tricks).
+  const kept = Object.keys(p.dailies).sort();
+  if (kept.length >= 90 && k < kept[kept.length - 90]!) return false;
   const list = (p.dailies[k] ??= []);
   if (list.includes(game)) return false;
   list.push(game);

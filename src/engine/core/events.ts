@@ -4,6 +4,8 @@ export type Listener<T> = (payload: T) => void;
 
 export class Emitter<Events extends Record<string, unknown>> {
   private listeners = new Map<keyof Events, Set<Listener<never>>>();
+  /** once() registers a wrapper; this maps the caller's fn to it so off(fn) works. */
+  private onceWrappers = new WeakMap<object, Listener<never>>();
 
   on<K extends keyof Events>(type: K, fn: Listener<Events[K]>): () => void {
     let set = this.listeners.get(type);
@@ -16,15 +18,21 @@ export class Emitter<Events extends Record<string, unknown>> {
   }
 
   once<K extends keyof Events>(type: K, fn: Listener<Events[K]>): () => void {
-    const off = this.on(type, (p) => {
+    const wrapper: Listener<Events[K]> = (p) => {
       off();
       fn(p);
-    });
+    };
+    this.onceWrappers.set(fn, wrapper as Listener<never>);
+    const off = this.on(type, wrapper);
     return off;
   }
 
   off<K extends keyof Events>(type: K, fn: Listener<Events[K]>): void {
-    this.listeners.get(type)?.delete(fn as Listener<never>);
+    const set = this.listeners.get(type);
+    if (!set) return;
+    set.delete(fn as Listener<never>);
+    const w = this.onceWrappers.get(fn);
+    if (w) set.delete(w);
   }
 
   emit<K extends keyof Events>(type: K, payload: Events[K]): void {

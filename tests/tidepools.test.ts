@@ -260,7 +260,7 @@ describe('TidePoolsGame', () => {
   // BUG (high for UX): hint() re-runs a stateless DFS each call and returns the first move of an
   // arbitrary (non-shortest) path, so consecutive hints can ping-pong forever and never solve.
   // Repro: generateTidePuzzle('follow', TIDE_DIFFICULTY.gentle), pour every hint -> state repeats after 6 moves.
-  it.fails('following hints repeatedly eventually solves the puzzle (no hint cycles)', () => {
+  it('following hints repeatedly eventually solves the puzzle (no hint cycles)', () => {
     for (const [diff, seed] of [['gentle', 'follow'], ['gentle', 'b'], ['gentle', 'c'], ['medium', 'a']] as const) {
       const g = new TidePoolsGame(generateTidePuzzle(seed, TIDE_DIFFICULTY[diff]));
       for (let i = 0; i < 200 && !g.solved; i++) {
