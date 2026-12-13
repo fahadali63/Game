@@ -25,12 +25,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
 
       - name: Build debug APK
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug
+          # Maven Central sometimes rate-limits shared runners (HTTP 429).
+          # Retry once after a pause; the second pass reuses what resolved.
+          ./gradlew assembleDebug || { sleep 30; ./gradlew assembleDebug; }
 
       - uses: actions/upload-artifact@v4
         with:
