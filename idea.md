@@ -231,7 +231,7 @@ https://www.figma.com/design/F5WczEgriGxIMwgQWWuMkr. Foundations, core component
 
 ### Four new games
 
-Each is a pure engine module with its own tests, using the same patterns as the existing games: actions return events, there is a `toSave()` / `fromSave()` pair, and a `discoveries` list feeds the album. **None of them is wired into `createStillwater()` yet.** Wire each one the way `app.garden` and `app.tide` are wired: a controller in `src/app/stillwater.ts`, a save slot in `src/engine/save/store.ts`, a cue mapper in `src/app/feedback.ts`, a `GameId` in `src/engine/meta/progress.ts`, and exports in `src/index.ts`.
+Each is a pure engine module with its own tests, using the same patterns as the existing games: actions return events, there is a `toSave()` / `fromSave()` pair, and a `discoveries` list feeds the album. **All four are now wired into `createStillwater()`** as `app.starlight`, `app.koi`, `app.colorcalm` and `app.tiles`, along with the album as `app.album`. See `duet.md` §4 for their facade API, which supersedes the notes below.
 
 | Game | What the player does | Engine | Status |
 |---|---|---|---|
