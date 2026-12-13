@@ -7,7 +7,7 @@ Read this file first, then:
 - `docs/design/DESIGN_SYSTEM.md`: tokens, components, motion spec, sound and haptic pairing
 - `docs/design/tokens.json`: machine-readable design tokens (import these, do not hardcode colours)
 - `docs/design/SCREENS.md`: every screen and state, with wireframes
-- The Figma kit "Stillwater App Kit", if the design agent's report includes a link
+- The Figma kit "Stillwater App Kit": https://www.figma.com/design/F5WczEgriGxIMwgQWWuMkr (still being completed; see section 8)
 
 ---
 
@@ -218,3 +218,30 @@ Full list and wireframes are in `docs/design/SCREENS.md`. Summary:
 - No online features, accounts, leaderboards or analytics.
 - No purchases or ads.
 - No push notifications except the optional local "your garden has bloomed" notice (off by default). `garden.game.nextBloomAt(now)` gives the time to schedule it.
+
+---
+
+## 8. Work in progress (read before you start)
+
+These were added after the rest of this brief. Check `git log` and the files below for the latest state.
+
+### Figma kit
+
+https://www.figma.com/design/F5WczEgriGxIMwgQWWuMkr. Foundations, core components and most screens are in. Game board pieces and the screens for the new games below were still being built at handoff. Where Figma and `docs/design/` disagree, follow `docs/design/`.
+
+### Four new games
+
+Each is a pure engine module with its own tests, using the same patterns as the existing games: actions return events, there is a `toSave()` / `fromSave()` pair, and a `discoveries` list feeds the album. **None of them is wired into `createStillwater()` yet.** Wire each one the way `app.garden` and `app.tide` are wired: a controller in `src/app/stillwater.ts`, a save slot in `src/engine/save/store.ts`, a cue mapper in `src/app/feedback.ts`, a `GameId` in `src/engine/meta/progress.ts`, and exports in `src/index.ts`.
+
+| Game | What the player does | Engine | Status |
+|---|---|---|---|
+| **Koi Pond** | Idle pond. Adopt koi that grow over real days (fry to legend), feed them for free, place lily decor, collect petal ripples | `src/engine/games/koi/koi.ts` | Engine done, 52 tests |
+| **Starlight** | Calm picross. Fill cells from number clues to reveal a constellation; every puzzle is solvable by logic alone | `src/engine/games/starlight/` | In progress |
+| **Color Calm** | Paint-by-region mandalas and nature scenes; there is no wrong answer; finished pieces go to a gallery | `src/engine/games/colorcalm/` | In progress |
+| **Tile Garden** | Relaxed tile matching. Every deal can be cleared, and a free reshuffle is offered when stuck | `src/engine/games/tiles/` | In progress |
+
+The koi engine's header comment and exports document its API. Follow its rule that every action taking `now` first brings the pond up to date and returns `stage` events ahead of its own; pay petals for every event it returns.
+
+### Collection album
+
+`src/engine/meta/album.ts` (7 tests) is one album for everything found across the app. Build it with `new Album(sections, saved)`, where each section comes from a game catalogue: `SEA_GLASS`, `MEADOW_CHAIN`, `SPECIES`, `BREATH_PATTERNS`, `KOI_DISCOVERIES`, and the new games' catalogues. Call `album.record(section, id, now)` on the matching game events. It returns `found` and `sectionComplete` events; pay `SECTION_REWARD` petals on `sectionComplete` and show a soft "New in your album" toast on `found`. Persist `album.toSave()` in the save data. The UI is a fifth bottom-nav tab, or replaces Journal, showing sections as grids of found and locked cards with gentle hints.
