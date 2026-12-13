@@ -1,6 +1,8 @@
 /** Public API of the Stillwater engine. The frontend imports from here. */
 export * from './app/stillwater';
 export * from './app/feedback';
+export * from './app/album';
+export * from './app/newgames';
 export * from './engine/core/rng';
 export * from './engine/core/time';
 export * from './engine/core/events';
@@ -9,9 +11,14 @@ export * from './engine/games/lanterns/lanterns';
 export * from './engine/games/meadow/meadow';
 export * from './engine/games/garden/garden';
 export * from './engine/games/sandstone/sandstone';
+export * from './engine/games/starlight/starlight';
+export * from './engine/games/koi/koi';
+export * from './engine/games/colorcalm/colorcalm';
+export * from './engine/games/tiles/tiles';
 export * from './engine/breathe/breathe';
 export * from './engine/meta/settings';
 export * from './engine/meta/progress';
+export * from './engine/meta/album';
 export * from './engine/save/store';
 export * from './platform/storage';
 export * from './platform/haptics';

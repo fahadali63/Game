@@ -5,7 +5,7 @@ import {
   ColorCalmGame,
   ColorGallery,
   DEFAULT_PALETTE,
-  MAX_GALLERY,
+  COLOR_GALLERY_MAX,
   MAX_REGIONS,
   MIN_REGIONS,
   PALETTES,
@@ -450,7 +450,7 @@ describe('save / load', () => {
 });
 
 describe('ColorGallery', () => {
-  it('saves pieces newest first, caps at MAX_GALLERY, overwrite / delete / get', () => {
+  it('saves pieces newest first, caps at COLOR_GALLERY_MAX, overwrite / delete / get', () => {
     const gal = new ColorGallery();
     const g = new ColorCalmGame('coral-reef');
     g.autoFillSuggested();
@@ -460,8 +460,8 @@ describe('ColorGallery', () => {
     expect(piece).toMatchObject({ artworkId: 'coral-reef', palette: 'dusk', savedAt: 1000 });
     expect(Object.keys(piece.fills).length).toBe(g.artwork.regions.length);
     expect(gal.save('nope', {}, 'dusk', 1)).toEqual({ ok: false, reason: 'unknown artwork' });
-    for (let i = 1; i < MAX_GALLERY; i++) expect(gal.save('mandala:m' + i, {}, 'paper', 1000 + i).ok).toBe(true);
-    expect(gal.items.length).toBe(MAX_GALLERY);
+    for (let i = 1; i < COLOR_GALLERY_MAX; i++) expect(gal.save('mandala:m' + i, {}, 'paper', 1000 + i).ok).toBe(true);
+    expect(gal.items.length).toBe(COLOR_GALLERY_MAX);
     expect(gal.items[0]!.artworkId).toBe('mandala:m23');
     expect(gal.save('sun-rose', {}, 'dusk', 9)).toEqual({ ok: false, reason: 'gallery full' });
     // re-colour a finished piece and overwrite it
@@ -473,7 +473,7 @@ describe('ColorGallery', () => {
     expect(gal.overwrite('nope', {}, 'dusk', 1)).toBe(false);
     expect(gal.delete(piece.id)).toBe(true);
     expect(gal.delete(piece.id)).toBe(false);
-    expect(gal.items.length).toBe(MAX_GALLERY - 1);
+    expect(gal.items.length).toBe(COLOR_GALLERY_MAX - 1);
   });
 
   it('round-trips and sanitises hostile gallery saves', () => {
@@ -492,7 +492,7 @@ describe('ColorGallery', () => {
       ...Array.from({ length: 200 }, (_, i) => ({ id: `p${i}`, artworkId: 'calm-waves' })),
     ];
     const g = ColorGallery.fromSave(hostile);
-    expect(g.items.length).toBe(MAX_GALLERY);
+    expect(g.items.length).toBe(COLOR_GALLERY_MAX);
     expect(g.items[0]).toEqual({ id: 'b', artworkId: 'sun-rose', palette: 'dusk', fills: { c: '#ffffff' }, savedAt: 0 });
     expect(ColorGallery.fromSave('x').items).toEqual([]);
     expect(ColorGallery.fromSave({}).items).toEqual([]);

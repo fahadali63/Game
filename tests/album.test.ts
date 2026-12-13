@@ -19,6 +19,7 @@ describe('Album', () => {
     expect(a.record('glass', 0, 100)).toEqual([{ type: 'found', section: 'glass', id: '0', name: 'Coral', at: 100 }]);
     expect(a.record('glass', '0', 200)).toEqual([]);
     expect(a.has('glass', '0')).toBe(true);
+    expect(a.has('glass', 0)).toBe(true);
     expect(a.foundCount).toBe(1);
     expect(a.totalCount).toBe(3);
     expect(a.completion).toBeCloseTo(1 / 3);

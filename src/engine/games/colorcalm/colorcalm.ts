@@ -43,7 +43,7 @@ export type FillColor = number | string;
 
 export const MIN_REGIONS = 20;
 export const MAX_REGIONS = 120;
-export const MAX_GALLERY = 24;
+export const COLOR_GALLERY_MAX = 24;
 /** Largest palette size; saved palette indices must be below this. */
 export const MAX_PALETTE_COLORS = 10;
 /** Generated mandalas remembered for the `first` completion flag. */
@@ -882,18 +882,18 @@ function sanitizePiece(raw: unknown): ColorPiece | null {
   return { id: raw.id, artworkId: art.id, palette, fills: fillsToRecord(sanitizeFills(art, raw.fills)), savedAt };
 }
 
-/** Finished (or in-progress) pieces, newest first, capped at MAX_GALLERY. */
+/** Finished (or in-progress) pieces, newest first, capped at COLOR_GALLERY_MAX. */
 export class ColorGallery {
   items: ColorPiece[] = [];
 
   constructor(items: unknown = []) {
     const seen = new Set<string>();
-    for (const raw of Array.isArray(items) ? items.slice(0, MAX_GALLERY * 4) : []) {
+    for (const raw of Array.isArray(items) ? items.slice(0, COLOR_GALLERY_MAX * 4) : []) {
       const p = sanitizePiece(raw);
       if (!p || seen.has(p.id)) continue;
       seen.add(p.id);
       this.items.push(p);
-      if (this.items.length >= MAX_GALLERY) break;
+      if (this.items.length >= COLOR_GALLERY_MAX) break;
     }
   }
 
@@ -906,7 +906,7 @@ export class ColorGallery {
   }
 
   save(artworkId: string, fills: unknown, palette: string, now: number): { ok: boolean; id?: string; reason?: string } {
-    if (this.items.length >= MAX_GALLERY) return { ok: false, reason: 'gallery full' };
+    if (this.items.length >= COLOR_GALLERY_MAX) return { ok: false, reason: 'gallery full' };
     const p = sanitizePiece({ id: makeId('piece', isFiniteNumber(now) ? now : 0), artworkId, fills, palette, savedAt: now });
     if (!p) return { ok: false, reason: 'unknown artwork' };
     this.items.unshift(p);

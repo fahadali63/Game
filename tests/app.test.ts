@@ -37,7 +37,7 @@ describe('app: boot', () => {
     expect(app.loadedFrom).toBe('fresh');
     expect(app.progress.daysPlayed).toBe(1);
     expect(app.petals).toBe(0);
-    expect(app.progress.levels).toEqual({ tidepools: 1, lanterns: 1 });
+    expect(app.progress.levels).toEqual({ tidepools: 1, lanterns: 1, starlight: 1, tiles: 1 });
     expect(app.tide.game.solved).toBe(false);
   });
 });

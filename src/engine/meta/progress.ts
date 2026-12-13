@@ -10,7 +10,7 @@
 import { dayKey, isDayKey } from '../core/time';
 import { isRecord } from '../core/util';
 
-export const GAME_IDS = ['tidepools', 'lanterns', 'meadow', 'garden', 'sandstone', 'breathe', 'soundscape'] as const;
+export const GAME_IDS = ['tidepools', 'lanterns', 'meadow', 'garden', 'sandstone', 'breathe', 'soundscape', 'starlight', 'koi', 'colorcalm', 'tiles'] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
 export interface GameStats {
@@ -39,7 +39,7 @@ export interface Progress {
   milestones: string[];
   themes: string[];
   /** Puzzle level progression per game. */
-  levels: { tidepools: number; lanterns: number };
+  levels: { tidepools: number; lanterns: number; starlight: number; tiles: number };
   /** Sand objects unlocked with petals. */
   sandObjects: string[];
 }
@@ -57,7 +57,7 @@ export function defaultProgress(): Progress {
     dailies: {},
     milestones: [],
     themes: ['tide'],
-    levels: { tidepools: 1, lanterns: 1 },
+    levels: { tidepools: 1, lanterns: 1, starlight: 1, tiles: 1 },
     sandObjects: [],
   };
 }
@@ -93,7 +93,12 @@ export function sanitizeProgress(raw: unknown): Progress {
     dailies,
     milestones: strList(raw.milestones),
     themes,
-    levels: { tidepools: Math.max(1, nonNeg(levels.tidepools, 1)), lanterns: Math.max(1, nonNeg(levels.lanterns, 1)) },
+    levels: {
+      tidepools: Math.max(1, nonNeg(levels.tidepools, 1)),
+      lanterns: Math.max(1, nonNeg(levels.lanterns, 1)),
+      starlight: Math.max(1, nonNeg(levels.starlight, 1)),
+      tiles: Math.max(1, nonNeg(levels.tiles, 1)),
+    },
     sandObjects: strList(raw.sandObjects),
   };
 }
@@ -199,6 +204,11 @@ export interface MilestoneContext {
   meadowDiscovered: number;
   gardenSpeciesBloomed: number;
   galleryCount: number;
+  /** Optional so older callers keep working; missing counts as 0. */
+  constellations?: number;
+  koiLegends?: number;
+  albumFound?: number;
+  albumTotal?: number;
 }
 
 const s = (p: Progress, g: GameId) => p.stats[g];
@@ -220,6 +230,16 @@ export const MILESTONES: readonly Milestone[] = [
   { id: 'breathe-1', name: 'One Breath', description: 'Finish a breathing session.', reward: 10, test: (p) => s(p, 'breathe').completions >= 1 },
   { id: 'breathe-hour', name: 'Deep Calm', description: 'Breathe for a total of one hour.', reward: 80, test: (p) => s(p, 'breathe').timeMs >= 3_600_000 },
   { id: 'listen-hour', name: 'Good Listener', description: 'Listen to the soundscape for an hour.', reward: 40, test: (p) => s(p, 'soundscape').timeMs >= 3_600_000 },
+  { id: 'first-star', name: 'First Star', description: 'Reveal your first Starlight picture.', reward: 10, test: (p) => s(p, 'starlight').completions >= 1 },
+  { id: 'star-all', name: 'Stargazer', description: 'Reveal all sixteen constellations.', reward: 150, test: (_p, c) => (c.constellations ?? 0) >= 16 },
+  { id: 'first-koi', name: 'Pond Friend', description: 'Welcome your first koi.', reward: 10, test: (p) => s(p, 'koi').completions >= 1 },
+  { id: 'koi-legend', name: 'Old Friend', description: 'Watch a koi grow into a legend.', reward: 100, test: (_p, c) => (c.koiLegends ?? 0) >= 1 },
+  { id: 'first-paint', name: 'First Colours', description: 'Finish your first Color Calm piece.', reward: 10, test: (p) => s(p, 'colorcalm').completions >= 1 },
+  { id: 'paint-10', name: 'Painter', description: 'Finish ten Color Calm pieces.', reward: 60, test: (p) => s(p, 'colorcalm').completions >= 10 },
+  { id: 'first-tiles', name: 'Clear Ground', description: 'Clear your first Tile Garden.', reward: 10, test: (p) => s(p, 'tiles').completions >= 1 },
+  { id: 'tiles-25', name: 'Tile Tender', description: 'Clear 25 Tile Gardens.', reward: 80, test: (p) => s(p, 'tiles').completions >= 25 },
+  { id: 'album-half', name: 'Keepsakes', description: 'Fill half of your album.', reward: 100, test: (_p, c) => (c.albumTotal ?? 0) > 0 && (c.albumFound ?? 0) * 2 >= (c.albumTotal ?? 0) },
+  { id: 'album-full', name: 'Treasure Keeper', description: 'Fill every page of your album.', reward: 300, test: (_p, c) => (c.albumTotal ?? 0) > 0 && (c.albumFound ?? 0) >= (c.albumTotal ?? 0) },
   { id: 'days-7', name: 'Familiar Place', description: 'Visit on seven different days.', reward: 50, test: (p) => p.daysPlayed >= 7 },
   { id: 'days-30', name: 'Regular', description: 'Visit on thirty different days.', reward: 150, test: (p) => p.daysPlayed >= 30 },
   { id: 'daily-10', name: 'Daily Ritual', description: 'Finish ten daily puzzles.', reward: 60, test: (p) => Object.values(p.dailies).reduce((n, l) => n + l.length, 0) >= 10 },

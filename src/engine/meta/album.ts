@@ -75,8 +75,8 @@ export class Album {
     return this.defs;
   }
 
-  has(section: string, id: string): boolean {
-    return hasOwn(this.byId, section) ? this.found[section]!.has(id) : false;
+  has(section: string, id: string | number): boolean {
+    return hasOwn(this.byId, section) ? this.found[section]!.has(String(id)) : false;
   }
 
   isComplete(section: string): boolean {

@@ -16,6 +16,11 @@ import type { MeadowSave } from '../games/meadow/meadow';
 import type { GardenSave } from '../games/garden/garden';
 import type { SandGarden, SavedGarden } from '../games/sandstone/sandstone';
 import type { TideSave } from '../games/tidepools/tidepools';
+import type { StarlightSave } from '../games/starlight/starlight';
+import type { KoiSave } from '../games/koi/koi';
+import type { ColorCalmSave, ColorPiece } from '../games/colorcalm/colorcalm';
+import type { TilesSave } from '../games/tiles/tiles';
+import type { AlbumSave } from '../meta/album';
 import { defaultProgress, sanitizeProgress, type Progress } from '../meta/progress';
 import { defaultSettings, sanitizeSettings, type Settings } from '../meta/settings';
 
@@ -43,7 +48,13 @@ export interface SaveData {
     meadow: MeadowSave | null;
     garden: GardenSave | null;
     sandstone: { current: SandGarden | null; gallery: SavedGarden[] };
+    starlight: (StarlightSave & SlotMeta) | null;
+    koi: KoiSave | null;
+    colorcalm: { current: (ColorCalmSave & { daily?: string }) | null; gallery: ColorPiece[] };
+    tiles: (TilesSave & SlotMeta) | null;
   };
+  /** Collection album: section id -> entry id -> time found. */
+  album: AlbumSave;
 }
 
 export function defaultSave(now = 0): SaveData {
@@ -52,7 +63,18 @@ export function defaultSave(now = 0): SaveData {
     savedAt: now,
     settings: defaultSettings(),
     progress: defaultProgress(),
-    games: { tidepools: null, lanterns: null, meadow: null, garden: null, sandstone: { current: null, gallery: [] } },
+    games: {
+      tidepools: null,
+      lanterns: null,
+      meadow: null,
+      garden: null,
+      sandstone: { current: null, gallery: [] },
+      starlight: null,
+      koi: null,
+      colorcalm: { current: null, gallery: [] },
+      tiles: null,
+    },
+    album: {},
   };
 }
 
@@ -109,6 +131,7 @@ export function sanitizeSave(raw: unknown): SaveData {
   }
   const games = isRecord(raw.games) ? raw.games : {};
   const sand = isRecord(games.sandstone) ? games.sandstone : {};
+  const paint = isRecord(games.colorcalm) ? games.colorcalm : {};
   const obj = <T>(v: unknown): T | null => (isRecord(v) ? (v as T) : null);
   return {
     version: SAVE_VERSION,
@@ -125,7 +148,17 @@ export function sanitizeSave(raw: unknown): SaveData {
         current: obj<SandGarden>(sand.current),
         gallery: Array.isArray(sand.gallery) ? (sand.gallery.filter(isRecord) as unknown as SavedGarden[]) : [],
       },
+      starlight: obj<StarlightSave & SlotMeta>(games.starlight),
+      koi: obj<KoiSave>(games.koi),
+      colorcalm: {
+        current: obj<ColorCalmSave & { daily?: string }>(paint.current),
+        // ColorGallery re-validates each piece.
+        gallery: Array.isArray(paint.gallery) ? (paint.gallery.filter(isRecord).slice(0, 64) as unknown as ColorPiece[]) : [],
+      },
+      tiles: obj<TilesSave & SlotMeta>(games.tiles),
     },
+    // Album re-validates against the catalogues when constructed.
+    album: isRecord(raw.album) ? (raw.album as AlbumSave) : {},
   };
 }
 

@@ -36,7 +36,11 @@ import { AudioEngine } from '../platform/audio/engine';
 import type { SoundId } from '../platform/audio/manifest';
 import { HapticsPlayer, createDefaultHaptics, type HapticName, type HapticsDriver } from '../platform/haptics';
 import { createDefaultStore, type KeyValueStore } from '../platform/storage';
-import { gardenCue, lanternCue, meadowCue, sandCue, tideCue, type Cue } from './feedback';
+import { albumCue, gardenCue, lanternCue, meadowCue, sandCue, tideCue, type Cue } from './feedback';
+import { Album, type AlbumEvent } from '../engine/meta/album';
+import { ALBUM_SECTIONS, type AlbumSectionId } from './album';
+import { ColorCalmController, KoiController, StarlightController, TilesController } from './newgames';
+import { CONSTELLATIONS } from '../engine/games/starlight/starlight';
 
 export interface StillwaterOptions {
   storage?: KeyValueStore;
@@ -47,7 +51,7 @@ export interface StillwaterOptions {
   saveDebounceMs?: number;
 }
 
-export type RewardReason = 'solve' | 'pure' | 'perfect' | 'daily' | 'merge' | 'bouquet' | 'compost' | 'harvest' | 'milestone' | 'breathe';
+export type RewardReason = 'solve' | 'pure' | 'perfect' | 'daily' | 'merge' | 'bouquet' | 'compost' | 'harvest' | 'milestone' | 'breathe' | 'grow' | 'ripples' | 'album';
 
 export interface AppEvents extends Record<string, unknown> {
   /** Something changed: re-render. */
@@ -60,6 +64,8 @@ export interface AppEvents extends Record<string, unknown> {
   saveError: { errors: number };
   /** Bedtime: the sleep timer finished. */
   sleep: Record<string, never>;
+  /** Something new went into the album (show a soft toast), or a section was completed. */
+  album: AlbumEvent;
 }
 
 export const SOLVE_REWARD = { tidepools: (colors: number) => 3 + Math.floor(colors / 2), lanterns: (pairs: number) => 3 + Math.floor(pairs / 2) };
@@ -93,6 +99,11 @@ export class Stillwater {
   readonly sand: SandController;
   readonly breathe: BreatheController;
   readonly soundscape: SoundscapeController;
+  readonly starlight: StarlightController;
+  readonly koi: KoiController;
+  readonly colorcalm: ColorCalmController;
+  readonly tiles: TilesController;
+  readonly album: Album;
   private session: { game: GameId; since: number } | null = null;
 
   constructor(
@@ -116,8 +127,15 @@ export class Stillwater {
     this.sand = new SandController(this);
     this.breathe = new BreatheController(this);
     this.soundscape = new SoundscapeController(this);
+    this.album = new Album(ALBUM_SECTIONS, data.album);
+    this.starlight = new StarlightController(this);
+    this.koi = new KoiController(this);
+    this.colorcalm = new ColorCalmController(this);
+    this.tiles = new TilesController(this);
+    this.backfillAlbum(false);
     recordVisit(data.progress, clock.now());
     this.garden.tick();
+    this.koi.tick();
     this.checkMilestones();
     this.save();
   }
@@ -205,6 +223,10 @@ export class Stillwater {
         meadowDiscovered: this.meadow.game.discovered.length,
         gardenSpeciesBloomed: Object.keys(this.garden.game.harvests).length,
         galleryCount: this.sand.gallery.items.length,
+        constellations: this.starlight.game.discoveries.filter((id) => CONSTELLATION_IDS.has(id)).length,
+        koiLegends: this.koi.game.discoveries.filter((id) => id.endsWith(':legend')).length,
+        albumFound: this.album.foundCount,
+        albumTotal: this.album.totalCount,
       },
       this.wallet,
     );
@@ -225,6 +247,47 @@ export class Stillwater {
 
   isDailyDone(game: GameId): boolean {
     return isDailyDone(this.data.progress, game, this.clock.now());
+  }
+
+  // ---- album -----------------------------------------------------------------
+
+  /**
+   * Record a find in the album. Repeats and unknown ids are ignored, so game
+   * controllers can call this for every relevant event.
+   */
+  discover(section: AlbumSectionId, id: string | number): AlbumEvent[] {
+    const events = this.album.record(section, id, this.clock.now());
+    this.handleAlbum(events, true);
+    return events;
+  }
+
+  private handleAlbum(events: AlbumEvent[], announce: boolean): void {
+    if (!events.length) return;
+    for (const e of events) {
+      if (e.type === 'sectionComplete') this.reward(e.petals, 'album', 'app');
+      if (announce) {
+        this.cue(albumCue(e));
+        this.events.emit('album', e);
+      }
+    }
+    this.data.album = this.album.toSave();
+  }
+
+  /**
+   * Fill the album from what the games already know (older saves, imports).
+   * Quiet: no toasts, but completed sections still pay their gift.
+   */
+  private backfillAlbum(announce: boolean): void {
+    const now = this.clock.now();
+    const ev: AlbumEvent[] = [];
+    ev.push(...this.album.recordAll('blooms', this.meadow.game.discovered, now));
+    ev.push(...this.album.recordAll('flowers', Object.keys(this.garden.game.harvests), now));
+    ev.push(...this.album.recordAll('constellations', this.starlight.game.discoveries, now));
+    ev.push(...this.album.recordAll('koi', this.koi.game.discoveries, now));
+    ev.push(...this.album.recordAll('artworks', this.colorcalm.game.discoveries, now));
+    ev.push(...this.album.recordAll('tiles', this.tiles.game.discoveries, now));
+    this.handleAlbum(ev, announce);
+    this.data.album = this.album.toSave();
   }
 
   // ---- sessions & lifecycle -------------------------------------------------
@@ -268,6 +331,7 @@ export class Stillwater {
     if (this.session) this.session.since = this.clock.now();
     if (recordVisit(this.data.progress, this.clock.now())) this.checkMilestones();
     this.garden.tick();
+    this.koi.tick();
     await this.audio?.resume();
     this.changed('app');
   }
@@ -319,12 +383,20 @@ export class Stillwater {
 
   private reloadGames(): void {
     Object.assign(this, {
+      album: new Album(ALBUM_SECTIONS, this.data.album),
       tide: new TideController(this),
       lanterns: new LanternController(this),
       meadow: new MeadowController(this),
       garden: new GardenController(this),
       sand: new SandController(this),
     });
+    Object.assign(this, {
+      starlight: new StarlightController(this),
+      koi: new KoiController(this),
+      colorcalm: new ColorCalmController(this),
+      tiles: new TilesController(this),
+    });
+    this.backfillAlbum(false);
   }
 
   /** Run a game action's events through feedback, then mark changed. */
@@ -467,6 +539,7 @@ class TideController {
         s.best = Math.max(s.best, this.level);
       }
     }
+    for (const e of events) if (e.type === 'poolComplete') this.app.discover('seaglass', e.color);
     this.persist();
     this.app.feedback('tidepools', events, tideCue);
     if (solved) this.app.checkMilestones();
@@ -631,9 +704,11 @@ class MeadowController {
   private after(events: MeadowEvent[]): MeadowEvent[] {
     const s = this.app.stats('meadow');
     for (const e of events) {
+      if (e.type === 'sow') this.app.discover('blooms', e.tier);
       if (e.type === 'merge') {
         this.app.reward(e.petals, 'merge', 'meadow');
         s.best = Math.max(s.best, e.tier);
+        this.app.discover('blooms', e.tier);
       } else if (e.type === 'bouquet') {
         s.completions++;
         this.app.reward(e.petals, 'bouquet', 'meadow');
@@ -757,6 +832,7 @@ class GardenController {
       if (e.type === 'harvest') {
         s.completions++;
         this.app.reward(e.petals, 'harvest', 'garden');
+        this.app.discover('flowers', e.species);
       }
     }
     this.persist();
@@ -766,6 +842,7 @@ class GardenController {
   }
 }
 
+const CONSTELLATION_IDS = new Set(CONSTELLATIONS.map((c) => c.id));
 const SPECIES_COST = new Map(SPECIES.map((s) => [s.id, s.cost]));
 const DECOR_COST = new Map(DECORATIONS.map((d) => [d.id, d.cost]));
 
@@ -942,6 +1019,7 @@ class BreatheController {
     if (completed) {
       s.completions++;
       this.app.reward(3 + Math.floor(a.cycles / 4), 'breathe', 'breathe');
+      this.app.discover('breaths', a.pattern.id);
       this.app.cue({ sound: 'stinger.end', haptic: 'complete' });
     }
     this.app.checkMilestones();

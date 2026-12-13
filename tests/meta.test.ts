@@ -110,7 +110,7 @@ describe('sanitizeProgress', () => {
     p.dailies['2026-02-02'] = ['tidepools'];
     p.milestones = ['first-pour'];
     p.themes = ['tide', 'moss'];
-    p.levels = { tidepools: 5, lanterns: 3 };
+    p.levels = { tidepools: 5, lanterns: 3, starlight: 2, tiles: 4 };
     p.stats.tidepools.completions = 4;
     expect(sanitizeProgress(JSON.parse(JSON.stringify(p)))).toEqual(p);
   });
@@ -137,7 +137,7 @@ describe('sanitizeProgress', () => {
     expect(p.dailies).toEqual({ '2026-01-01': ['tidepools'] });
     expect(p.milestones).toEqual(['a']);
     expect(p.themes).toEqual(['tide', 'moss']);
-    expect(p.levels).toEqual({ tidepools: 1, lanterns: 1 });
+    expect(p.levels).toEqual({ tidepools: 1, lanterns: 1, starlight: 1, tiles: 1 });
     expect(p.stats.tidepools.completions).toBe(4);
     expect(p.stats.tidepools.timeMs).toBe(0);
     expect(p.stats.meadow.completions).toBe(0);

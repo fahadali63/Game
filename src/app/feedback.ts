@@ -7,6 +7,11 @@ import type { LanternEvent } from '../engine/games/lanterns/lanterns';
 import type { MeadowEvent } from '../engine/games/meadow/meadow';
 import type { SandEvent } from '../engine/games/sandstone/sandstone';
 import type { TideEvent } from '../engine/games/tidepools/tidepools';
+import type { StarlightEvent } from '../engine/games/starlight/starlight';
+import type { KoiEvent } from '../engine/games/koi/koi';
+import type { ColorCalmEvent } from '../engine/games/colorcalm/colorcalm';
+import type { TilesEvent } from '../engine/games/tiles/tiles';
+import type { AlbumEvent } from '../engine/meta/album';
 import type { HapticName } from '../platform/haptics';
 import type { PlayOptions } from '../platform/audio/engine';
 import type { SoundId } from '../platform/audio/manifest';
@@ -127,5 +132,114 @@ export function sandCue(e: SandEvent): Cue {
       return { sound: 'ui.confirm', haptic: 'complete' };
     case 'loaded':
       return { sound: 'ui.open', haptic: 'tap' };
+  }
+}
+
+export function starlightCue(e: StarlightEvent): Cue {
+  switch (e.type) {
+    case 'fill':
+      return { sound: 'lantern.tick', haptic: 'tick', opts: { gain: e.cells.length > 1 ? 0.7 : 1 } };
+    case 'mark':
+      return { sound: 'ui.toggle', haptic: 'select', opts: { gain: 0.6 } };
+    case 'clear':
+      return { sound: 'ui.back', haptic: 'tap', opts: { gain: 0.6 } };
+    case 'lineDone':
+      return { sound: 'lantern.connect', haptic: 'connect', opts: { gain: 0.7 } };
+    case 'solved':
+      return { sound: 'stinger.solved', haptic: 'success', opts: { delay: 0.35 } };
+    case 'undo':
+    case 'redo':
+      return { sound: 'ui.back', haptic: 'tap' };
+    case 'restart':
+      return { sound: 'ui.close', haptic: 'tap' };
+    case 'invalid':
+      return { haptic: 'gentleNo' };
+  }
+}
+
+export function koiCue(e: KoiEvent): Cue {
+  switch (e.type) {
+    case 'adopt':
+      return { sound: 'garden.plant', haptic: 'drop' };
+    case 'feed':
+      return { sound: 'garden.water', haptic: 'pour' };
+    case 'stage':
+      return e.stage === 'legend' ? { sound: 'stinger.chime', haptic: 'complete' } : { sound: 'garden.stage', haptic: 'tick' };
+    case 'ripples':
+      return { sound: 'ui.reward', haptic: 'tap' };
+    case 'pondExpanded':
+      return { sound: 'ui.confirm', haptic: 'success' };
+    case 'decorBought':
+      return { sound: 'ui.reward', haptic: 'tap' };
+    case 'decorPlaced':
+      return e.moved ? { sound: 'sand.pick', haptic: 'select' } : { sound: 'sand.stone', haptic: 'drop' };
+    case 'decorRemoved':
+      return { sound: 'ui.back', haptic: 'tap' };
+    case 'rename':
+      return { sound: 'ui.confirm', haptic: 'select' };
+    case 'release':
+      return { sound: 'ui.close', haptic: 'tap' };
+    case 'invalid':
+      return { sound: 'ui.softNo', haptic: 'gentleNo' };
+  }
+}
+
+export function colorCalmCue(e: ColorCalmEvent): Cue {
+  switch (e.type) {
+    case 'fill':
+      return e.gentle ? { sound: 'ui.confirm', haptic: 'pour' } : { sound: 'sand.pick', haptic: 'tap', opts: { gain: 0.7 } };
+    case 'clear':
+      return { sound: 'ui.back', haptic: 'tick' };
+    case 'completed':
+      return e.first ? { sound: 'stinger.solved', haptic: 'success', opts: { delay: 0.3 } } : { sound: 'stinger.chime', haptic: 'complete' };
+    case 'undo':
+      return { sound: 'ui.back', haptic: 'tick' };
+    case 'redo':
+      return { sound: 'ui.tap', haptic: 'tick' };
+    case 'open':
+      return { sound: 'ui.open', haptic: 'tap' };
+    case 'palette':
+      return { sound: 'ui.toggle', haptic: 'select' };
+    case 'unlockPalette':
+      return { sound: 'ui.reward', haptic: 'complete' };
+    case 'invalid':
+      return { haptic: 'gentleNo' };
+  }
+}
+
+export function tilesCue(e: TilesEvent): Cue {
+  switch (e.type) {
+    case 'select':
+      return { sound: 'sand.pick', haptic: 'select' };
+    case 'deselect':
+      return { sound: 'ui.back', haptic: 'tap', opts: { gain: 0.6 } };
+    case 'match':
+      return e.discovered.length ? { sound: 'stinger.chime', haptic: 'merge' } : { sound: 'meadow.merge', haptic: 'merge' };
+    case 'mismatchSoft':
+      return { sound: 'ui.toggle', haptic: 'select' };
+    case 'blocked':
+      return { haptic: 'gentleNo' };
+    case 'stuck':
+      return { sound: 'ui.open', haptic: 'tap', opts: { delay: 0.4 } };
+    case 'shuffle':
+      return { sound: 'sand.rake', haptic: 'pour' };
+    case 'solved':
+      return { sound: 'stinger.solved', haptic: 'success', opts: { delay: 0.35 } };
+    case 'undo':
+      return { sound: 'ui.back', haptic: 'tap' };
+    case 'restart':
+      return { sound: 'ui.close', haptic: 'tap' };
+    case 'invalid':
+      return { haptic: 'gentleNo' };
+  }
+}
+
+/** Album finds get a soft, slightly delayed chime so they land after the move's own sound. */
+export function albumCue(e: AlbumEvent): Cue {
+  switch (e.type) {
+    case 'found':
+      return { sound: 'stinger.chime', opts: { delay: 0.6, gain: 0.6 } };
+    case 'sectionComplete':
+      return { sound: 'ui.reward', haptic: 'success', opts: { delay: 0.9 } };
   }
 }
