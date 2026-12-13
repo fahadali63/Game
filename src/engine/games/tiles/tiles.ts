@@ -508,14 +508,19 @@ export function constructTileOrder(g: TileGeometry, inSet: ArrayLike<number>, rn
           continue;
         }
         const seconds: number[] = [];
-        for (let j = 0; j < n; j++) {
-          if (!placeable(g, inSet, placed, j)) continue;
+        for (let j = 0; j < n; j++) if (placeable(g, inSet, placed, j)) seconds.push(j);
+        rng.shuffle(seconds);
+        let p2 = -1;
+        for (const j of seconds) {
           placed[j] = 1;
-          if (isTileFree(g, placed, j) && isTileFree(g, placed, p1) && noDeadEnds(g, inSet, placed, [p1, j])) seconds.push(j);
+          const ok = isTileFree(g, placed, j) && isTileFree(g, placed, p1) && noDeadEnds(g, inSet, placed, [p1, j]);
           placed[j] = 0;
+          if (ok) {
+            p2 = j;
+            break;
+          }
         }
-        if (seconds.length > 0) {
-          const p2 = rng.pick(seconds);
+        if (p2 >= 0) {
           placed[p2] = 1;
           order.push([p1, p2]);
           left -= 2;

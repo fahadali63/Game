@@ -238,7 +238,7 @@ Each is a pure engine module with its own tests, using the same patterns as the 
 | **Koi Pond** | Idle pond. Adopt koi that grow over real days (fry to legend), feed them for free, place lily decor, collect petal ripples | `src/engine/games/koi/koi.ts` | Engine done, 52 tests |
 | **Starlight** | Calm picross. Fill cells from number clues to reveal a constellation; every puzzle is solvable by logic alone | `src/engine/games/starlight/starlight.ts` | Engine done, 51 tests. 16 constellations, then endless "wandering skies"; `solved` fires once per puzzle |
 | **Color Calm** | Paint-by-region mandalas and nature scenes; there is no wrong answer; finished pieces go to a gallery | `src/engine/games/colorcalm/colorcalm.ts` | Engine done, 44 tests. Pay petals only when `completed.first && completed.catalogued`, because generated mandalas can be finished in one tap |
-| **Tile Garden** | Relaxed tile matching. Every deal can be cleared, and a free reshuffle is offered when stuck | `src/engine/games/tiles/` | In progress |
+| **Tile Garden** | Relaxed tile matching. Every deal can be cleared, and a free reshuffle is offered when stuck | `src/engine/games/tiles/tiles.ts` | Engine done, 38 tests. Every deal can be cleared; `shuffle()` is free, can be undone and may put back a few pairs when the leftover shape cannot be cleared |
 
 The koi engine's header comment and exports document its API. Follow its rule that every action taking `now` first brings the pond up to date and returns `stage` events ahead of its own; pay petals for every event it returns.
 
