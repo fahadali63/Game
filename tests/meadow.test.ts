@@ -1,5 +1,5 @@
 import { Rng } from '../src/engine/core/rng';
-import { BOUQUET_PETALS, MEADOW_CHAIN, MEADOW_MAX_TIER, MeadowGame, type MeadowEvent, DEFAULT_MEADOW } from '../src/engine/games/meadow/meadow';
+import { BOUQUET_PETALS, MEADOW_CHAIN, MEADOW_UNDO_LIMIT, MEADOW_MAX_TIER, MeadowGame, type MeadowEvent, DEFAULT_MEADOW } from '../src/engine/games/meadow/meadow';
 
 const small = { cols: 3, rows: 3 };
 const petalsOf = (ev: MeadowEvent[]) => ev.reduce((n, e) => n + ('petals' in e ? e.petals : 0), 0);
@@ -134,10 +134,40 @@ describe('Meadow undo and petal debt', () => {
     const before = JSON.stringify(g.toSave());
     const a = g.sow();
     expect(g.undo()).toEqual([{ type: 'undo' }]);
+    expect(JSON.stringify(g.toSave())).toBe(before);
+    // Undo is unlimited: the first sow can be undone too.
+    expect(g.canUndo()).toBe(true);
+    expect(g.undo()).toEqual([{ type: 'undo' }]);
     expect(g.canUndo()).toBe(false);
     expect(g.undo()).toEqual([]);
+    g.sow();
     expect(g.sow()).toEqual(a);
-    expect(before).toBeTruthy();
+  });
+
+  it('multi-step undo cannot farm petals', () => {
+    // Two merges, undo both, redo both by hand: the second round pays nothing extra.
+    const g = boardGame([2, 2, 3, 3, 0, 0, 0, 0, 0]);
+    const paidOf = (ev: { type: string; petals?: number }[]) => ev.reduce((n, e) => n + (e.petals ?? 0), 0);
+    const first = paidOf(g.drop(0, 1)) + paidOf(g.drop(2, 3));
+    expect(first).toBeGreaterThan(0);
+    g.undo();
+    g.undo();
+    const second = paidOf(g.drop(0, 1)) + paidOf(g.drop(2, 3));
+    expect(second).toBe(0);
+    // Undo with nothing outstanding then a fresh merge on a new pair still pays normally later.
+    expect(g.canUndo()).toBe(true);
+  });
+
+  it('undo history is capped but never throws', () => {
+    const g = new MeadowGame(small, 'cap');
+    for (let i = 0; i < 300; i++) {
+      g.sow();
+      g.undo();
+      g.sow();
+    }
+    let n = 0;
+    while (g.undo().length) n++;
+    expect(n).toBeLessThanOrEqual(MEADOW_UNDO_LIMIT);
   });
 
   it('undo of move / swap / compost / gather / merge', () => {

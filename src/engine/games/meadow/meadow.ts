@@ -40,6 +40,9 @@ export interface MeadowConfig {
 
 export const DEFAULT_MEADOW: MeadowConfig = { cols: 5, rows: 6 };
 
+/** Undo steps kept in memory. Plenty for "unlimited" in practice. */
+export const MEADOW_UNDO_LIMIT = 200;
+
 export type MeadowCell = number; // 0 = empty, otherwise tier
 
 export type MeadowEvent =
@@ -71,7 +74,12 @@ export class MeadowGame {
   private cells: number[];
   private rng: Rng;
   private discoveredSet: Set<number>;
-  private undoSnap: { cells: number[]; rng: RngState; merges: number; bouquets: number; sown: number; debtBefore: number; paid: number } | null = null;
+  /**
+   * Unlimited undo (capped for memory). Each step remembers how much debt the
+   * action consumed and how many petals it paid out, so undoing any number of
+   * steps adds exactly what those actions gave back to the debt.
+   */
+  private history: { cells: number[]; rng: RngState; merges: number; bouquets: number; sown: number; consumed: number; paid: number }[] = [];
   /**
    * Petals that were paid for an action the player then undid. They are
    * subtracted from future rewards, so undo can never be used to farm petals
@@ -168,7 +176,8 @@ export class MeadowGame {
   }
 
   private snapshot(): void {
-    this.undoSnap = { cells: this.cells.slice(), rng: this.rng.state(), merges: this.merges, bouquets: this.bouquets, sown: this.sown, debtBefore: this.petalDebt, paid: 0 };
+    this.history.push({ cells: this.cells.slice(), rng: this.rng.state(), merges: this.merges, bouquets: this.bouquets, sown: this.sown, consumed: 0, paid: 0 });
+    if (this.history.length > MEADOW_UNDO_LIMIT) this.history.shift();
   }
 
   /** Applies outstanding debt to a reward and records what was paid for undo. */
@@ -176,7 +185,11 @@ export class MeadowGame {
     const fromDebt = Math.min(this.petalDebt, amount);
     this.petalDebt -= fromDebt;
     const paid = amount - fromDebt;
-    if (this.undoSnap) this.undoSnap.paid = paid;
+    const step = this.history[this.history.length - 1];
+    if (step) {
+      step.consumed += fromDebt;
+      step.paid += paid;
+    }
     return paid;
   }
 
@@ -244,19 +257,19 @@ export class MeadowGame {
 
   /** One step of undo (the last action). Petals already earned are kept. */
   undo(): MeadowEvent[] {
-    if (!this.undoSnap) return [];
-    this.cells = this.undoSnap.cells;
-    this.rng = Rng.fromState(this.undoSnap.rng);
-    this.merges = this.undoSnap.merges;
-    this.bouquets = this.undoSnap.bouquets;
-    this.sown = this.undoSnap.sown;
-    // Restore the debt as it was, plus whatever the undone action actually paid out.
-    this.petalDebt = this.undoSnap.debtBefore + this.undoSnap.paid;
-    this.undoSnap = null;
+    const step = this.history.pop();
+    if (!step) return [];
+    this.cells = step.cells;
+    this.rng = Rng.fromState(step.rng);
+    this.merges = step.merges;
+    this.bouquets = step.bouquets;
+    this.sown = step.sown;
+    // Give back the debt the action consumed, and owe what it paid out.
+    this.petalDebt += step.consumed + step.paid;
     return [{ type: 'undo' }];
   }
 
   canUndo(): boolean {
-    return this.undoSnap !== null;
+    return this.history.length > 0;
   }
 }
