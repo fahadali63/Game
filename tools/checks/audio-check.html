@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><body><script type="module">
+import { AudioEngine } from '/src/platform/audio/engine.ts';
+import { SOUNDS, AMBIENCE, allSfxFiles } from '/src/platform/audio/manifest.ts';
+import { defaultSettings } from '/src/engine/meta/settings.ts';
+const out = { errors: [], decoded: 0, played: 0, layers: [] };
+const origWarn = console.warn; console.warn = (...a) => { out.errors.push(a.map(String).join(' ')); origWarn(...a); };
+window.addEventListener('error', e => out.errors.push(String(e.message)));
+const eng = new AudioEngine({ baseUrl: '/public/audio/' });
+await eng.unlock();
+out.state = eng.context?.state;
+await eng.preloadSfx();
+for (const f of allSfxFiles()) { const r = await fetch(`/public/audio/sfx/${f}.ogg`); const b = await eng.context.decodeAudioData(await r.arrayBuffer()); if (b.duration > 0) out.decoded++; }
+for (const f of allSfxFiles()) { const r = await fetch(`/public/audio/sfx/${f}.m4a`); const b = await eng.context.decodeAudioData(await r.arrayBuffer()); if (b.duration > 0) out.decoded++; }
+for (const id of Object.keys(SOUNDS)) if (eng.play(id)) out.played++;
+const s = defaultSettings(); s.ambienceMix = Object.fromEntries(Object.keys(AMBIENCE).map(k => [k, 0.5]));
+eng.apply(s);
+await new Promise(r => setTimeout(r, 4000));
+out.layers = eng.activeLayers();
+out.ambienceDecoded = 0;
+for (const a of Object.values(AMBIENCE)) for (const ext of ['ogg','m4a']) { const r = await fetch(`/public/audio/ambience/${a.file}.${ext}`); const b = await eng.context.decodeAudioData(await r.arrayBuffer()); if (b.duration > 40) out.ambienceDecoded++; }
+window.__result = out;
+</script>

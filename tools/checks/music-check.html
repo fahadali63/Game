@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><body><script type="module">
+import { GenerativeMusic, MOODS } from '/src/platform/audio/music.ts';
+const res = {};
+for (const mood of MOODS) {
+  const ctx = new OfflineAudioContext(2, 44100 * 40, 44100);
+  const m = new GenerativeMusic(ctx, ctx.destination);
+  m.setMood(mood.id); m.start(2);
+  // offline ctx: scheduler uses setInterval; schedule enough ahead manually by ticking
+  const buf = await ctx.startRendering();
+  const d = buf.getChannelData(0); let peak = 0, sum = 0, silentSec = 0;
+  for (let s = 0; s < 40; s++) { let e = 0; for (let i = s*44100; i < (s+1)*44100; i++) { const v = Math.abs(d[i]); peak = Math.max(peak, v); e += v*v; sum += v*v; } if (Math.sqrt(e/44100) < 1e-4) silentSec++; }
+  res[mood.id] = { peak: +peak.toFixed(3), rms: +Math.sqrt(sum / d.length).toFixed(4), silentSeconds: silentSec };
+  m.stop(0);
+}
+window.__result = res;
+</script>

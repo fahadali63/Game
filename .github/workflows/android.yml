@@ -1,0 +1,42 @@
+name: Android
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Capacitor CLI 9 requires Node >= 24.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx cap sync android
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          # Maven Central sometimes rate-limits shared runners (HTTP 429).
+          # Retry once after a pause; the second pass reuses what resolved.
+          ./gradlew assembleDebug || { sleep 30; ./gradlew assembleDebug; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stillwater-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
