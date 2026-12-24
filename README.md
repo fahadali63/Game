@@ -21,7 +21,7 @@ Levels get gently harder, undo and hints are always free, and there is a new dai
 
 | Tide Pools | Lantern Links | Starlight | Tile Garden |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/images/tide.webp" alt="Tide Pools: coloured sea glass stacked in eight pools" width="200"> | <img src="docs/images/lanterns.webp" alt="Lantern Links: glowing ribbons joining pairs of lanterns" width="200"> | <img src="docs/images/starlight.webp" alt="Starlight: a finished constellation called Koi" width="200"> | <img src="docs/images/tiles.webp" alt="Tile Garden: a layered pile of picture tiles" width="200"> |
+| <img src="docs/images/tide.webp" alt="Tide Pools: coloured sea glass stacked in eight pools" width="180"> | <img src="docs/images/lanterns.webp" alt="Lantern Links: glowing ribbons joining pairs of lanterns" width="180"> | <img src="docs/images/starlight.webp" alt="Starlight: a finished constellation called Koi" width="180"> | <img src="docs/images/tiles.webp" alt="Tile Garden: a layered pile of picture tiles" width="180"> |
 | Sort the glass so every pool holds one colour | Join each pair, and fill the board if you like | Follow the number clues to find a constellation | Match free tiles until the garden is clear |
 
 ### Grow
@@ -30,14 +30,14 @@ These move at their own pace. Come back in ten minutes or ten days.
 
 | Pocket Garden | Koi Pond | Merge Meadow |
 |:---:|:---:|:---:|
-| <img src="docs/images/garden.webp" alt="Pocket Garden: six plots with flowers in bloom" width="200"> | <img src="docs/images/koi.webp" alt="Koi Pond: three koi swimming among lilies" width="200"> | <img src="docs/images/meadow.webp" alt="Merge Meadow: a grid of plants at different stages" width="200"> |
+| <img src="docs/images/garden.webp" alt="Pocket Garden: six plots with flowers in bloom" width="180"> | <img src="docs/images/koi.webp" alt="Koi Pond: three koi swimming among lilies" width="180"> | <img src="docs/images/meadow.webp" alt="Merge Meadow: a grid of plants at different stages" width="180"> |
 | Plant, water, and pick blooms when it suits you | Koi grow slowly and never go hungry | Two of a kind grow into the next plant |
 
 ### Make, and rest
 
 | Sand & Stone | Color Calm | Breathe | Soundscape |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/images/sand.webp" alt="Sand and Stone: circles raked around a river stone" width="200"> | <img src="docs/images/color.webp" alt="Color Calm: a partly painted mandala" width="200"> | <img src="docs/images/breathe.webp" alt="Breathe: a circle that swells and settles with each breath" width="200"> | <img src="docs/images/sounds.webp" alt="Soundscape: sliders for rain, wind and waves" width="200"> |
+| <img src="docs/images/sand.webp" alt="Sand and Stone: circles raked around a river stone" width="180"> | <img src="docs/images/color.webp" alt="Color Calm: a partly painted mandala" width="180"> | <img src="docs/images/breathe.webp" alt="Breathe: a circle that swells and settles with each breath" width="180"> | <img src="docs/images/sounds.webp" alt="Soundscape: sliders for rain, wind and waves" width="180"> |
 | Rake patterns, place stones, keep the ones you love | Paint a mandala with no wrong colours | Four rhythms, from one minute to ten | Rain, wind, waves, birds and quiet music |
 
 ## Made to fit you

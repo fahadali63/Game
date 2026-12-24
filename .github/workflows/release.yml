@@ -1,10 +1,13 @@
 name: Release
 
-# Push a tag such as v1.0.0 to build the apps, open the Android one on an
-# emulator, and prepare a draft release. Publishing the draft is done by hand.
+# Add docs/releases/v<version>.md to build the apps, open the Android one on an
+# emulator, and prepare a draft release with those notes. Publishing the draft
+# is done by hand, and that creates the tag.
 on:
   push:
-    tags: ['v*']
+    paths: ['docs/releases/**', 'tools/smoke-android.sh', '.github/workflows/release.yml']
+
+concurrency: release
 
 permissions:
   contents: read
@@ -12,8 +15,15 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+      - id: version
+        run: |
+          v="v$(jq -r .version package.json)"
+          test -f "docs/releases/$v.md"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -33,10 +43,12 @@ jobs:
           chmod +x ./gradlew
           ./gradlew assembleDebug || { sleep 30; ./gradlew assembleDebug; }
       - name: Collect files
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           mkdir out
-          cp android/app/build/outputs/apk/debug/app-debug.apk "out/stillwater-$GITHUB_REF_NAME.apk"
-          (cd dist && zip -qr "../out/stillwater-web-$GITHUB_REF_NAME.zip" . -x '*.map')
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/stillwater-$VERSION.apk"
+          (cd dist && zip -qr "../out/stillwater-web-$VERSION.zip" . -x '*.map')
       - uses: actions/upload-artifact@v4
         with:
           name: apps
@@ -65,7 +77,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash tools/smoke-android.sh "out/stillwater-$GITHUB_REF_NAME.apk" shots
+          script: bash tools/smoke-android.sh "out/stillwater-${{ needs.build.outputs.version }}.apk" shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -79,6 +91,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: apps
@@ -91,9 +104,13 @@ jobs:
       - name: Draft the release
         env:
           GH_TOKEN: ${{ github.token }}
-          SMOKE: ${{ needs.smoke.result }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
+          case "$(gh release view "$VERSION" --json isDraft --jq .isDraft 2>/dev/null || true)" in
+            false) echo "::notice::$VERSION is already published"; exit 0 ;;
+            true) gh release delete "$VERSION" --yes ;;
+          esac
           (cd out && sha256sum * > SHA256SUMS.txt)
           for f in shots/*.png; do [ -e "$f" ] && mv "$f" "out/check-$(basename "$f")"; done
-          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-            --title "Stillwater ${GITHUB_REF_NAME#v}" --notes "Emulator check: $SMOKE. Remove the check-*.png files before publishing."
+          gh release create "$VERSION" out/* --draft --target "$GITHUB_SHA" \
+            --title "Stillwater ${VERSION#v}" --notes-file "docs/releases/$VERSION.md"
