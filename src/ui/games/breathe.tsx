@@ -86,10 +86,12 @@ function Session({ s, onEnd }: { s: BreathSession; onEnd: (petals: number | null
     if (!paused) loop();
     return () => cancelAnimationFrame(raf);
   }, [s, paused]);
+  useEffect(() => () => { if (!ended.current) s.stop(); }, [s]);
   useEffect(() => {
-    setPlace('breathe');
-    return () => { setPlace(null); if (!ended.current) s.stop(); };
-  }, [s]);
+    if (paused) return;
+    setPlace('breathe'); // a pause is not calm time
+    return () => setPlace(null);
+  }, [paused]);
   const pause = () => {
     s.pause();
     setPaused(true);

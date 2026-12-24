@@ -1,3 +1,4 @@
+import { gridKey } from '../grid';
 import { useRef, useState } from 'preact/hooks';
 import { MEADOW_CHAIN, type MeadowEvent } from '../../index';
 import { app, openSheet, toast } from '../state';
@@ -77,16 +78,11 @@ export function Meadow() {
     return { x: p.x, y: p.y, cell: x < 0 || y < 0 || x >= cols || y >= rows ? null : y * cols + x };
   };
   const key = (e: KeyboardEvent) => {
-    const at = cursor ?? 0;
-    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key];
-    if (step !== undefined) {
-      e.preventDefault();
-      const to = at + step;
-      if (to >= 0 && to < cols * rows && (Math.abs(step) !== 1 || Math.floor(to / cols) === Math.floor(at / cols))) setCursor(to);
-    } else if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      act(at);
-    }
+    const k = gridKey(cursor, e.key, cols, rows);
+    if (!k) return;
+    e.preventDefault();
+    setCursor(k.cursor);
+    if (k.act) act(k.cursor);
   };
   const sel = drag?.from ?? picked;
   const star = picked !== null && g.board[picked] === MEADOW_CHAIN.length;

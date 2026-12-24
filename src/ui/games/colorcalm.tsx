@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { ARTWORKS, COLOR_GALLERY_MAX, PALETTES, PALETTES_BY_ID, artworkById, dailySeed, type ColorCalmEvent } from '../../index';
-import { app, closeOverlay, earning, go, openSheet, replace, route, toast } from '../state';
+import { stack, back, app, closeOverlay, earning, go, openSheet, replace, route, toast } from '../state';
 import { Badge, Button, Cost, Empty, GameFrame, Header, Overline, Page, RoundButton, Segmented, confirmRestart, press } from '../components';
 import { Icon, Petal, Picture, suggested } from '../art';
 import { dailyStatus, notEnough, playDaily, shortDate } from '../util';
@@ -144,16 +144,16 @@ export function Paint() {
   const [color, setColor] = useState(0);
   const [hint, setHint] = useState<string | null>(null);
   const [zoom, setZoom] = useState(false);
-  const [won, setWon] = useState<number | null>(null);
+  const [won, setWon] = useState(0);
   const zen = app.settings.zenMode;
   const pick = Math.min(color, g.palette.colors.length - 1);
   const after = (run: () => ColorCalmEvent[]) => {
     const { result, petals } = earning(run);
     setHint(null);
     if (result.some((e) => e.type === 'completed')) setWon(petals);
-    else if (result.some((e) => e.type === 'undo' || e.type === 'clear')) setWon(null);
+    else if (!c.game.complete) setWon(0);
   };
-  const done = g.complete && won !== null;
+  const done = g.complete; // also true for a finished piece opened again
   const title = nameOf(g.artwork.id);
   const hinted = hint ? g.artwork.regions.find((r) => r.id === hint) : undefined;
   return (
@@ -165,7 +165,7 @@ export function Paint() {
       note={['No wrong colours', 'Mirror paints matching shapes together. Undo is always free.']}
       extra={
         <>
-          {done && <section class="card offer centre"><h2>{title}</h2><p>No wrong colours, only yours.</p>{won! > 0 && !zen && <Badge><Petal />+{won} petals</Badge>}<Button kind="primary" icon="image-square" wide quiet disabled={isKept()} onClick={keep}>{isKept() ? 'In your gallery' : 'Save to gallery'}</Button><Button kind="text" onClick={() => replace('colorcalm')}>Paint another</Button></section>}
+          {done && <section class="card offer centre"><h2>{title}</h2><p>No wrong colours, only yours.</p>{won > 0 && !zen && <Badge><Petal />+{won} petals</Badge>}<Button kind="primary" icon="image-square" wide quiet disabled={isKept()} onClick={keep}>{isKept() ? 'In your gallery' : 'Save to gallery'}</Button><Button kind="text" onClick={() => (stack[stack.length - 2]?.name === 'colorcalm' ? void back() : replace('colorcalm'))}>Paint another</Button></section>}
           <div class="swatches" role="radiogroup" aria-label="Colours">
             {g.palette.colors.map((x, i) => <button type="button" key={x} role="radio" aria-checked={i === pick} aria-label={`Colour ${i + 1}`} class={i === pick ? 'on' : ''} style={{ background: x, color: inkOn(x) }} onClick={() => { app.ui('ui.select', 'select'); setColor(i); }}>{i + 1}</button>)}
           </div>

@@ -1,3 +1,4 @@
+import { gridKey } from '../grid';
 import { useRef, useState } from 'preact/hooks';
 import { LANTERN_COLORS, type LanternEvent } from '../../index';
 import { app, bump, earning, openDialog } from '../state';
@@ -80,18 +81,12 @@ export function Lanterns() {
     after(() => c.endDrag());
   };
   const key = (e: KeyboardEvent) => {
-    const at = cursor ?? 0;
-    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: w, ArrowUp: -w }[e.key];
-    if (step !== undefined) {
-      e.preventDefault();
-      const to = at + step;
-      if (to < 0 || to >= w * h || (Math.abs(step) === 1 && Math.floor(to / w) !== Math.floor(at / w))) return;
-      setCursor(to);
-      if (dragging.current) walk(to);
-    } else if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      dragging.current ? end() : start(at);
-    }
+    const k = gridKey(cursor, e.key, w, h);
+    if (!k) return;
+    e.preventDefault();
+    setCursor(k.cursor);
+    if (k.act) dragging.current ? end() : start(k.cursor);
+    else if (dragging.current && k.cursor !== cursor) walk(k.cursor);
   };
   const lit = g.connectedCount();
   const solved = g.solved;

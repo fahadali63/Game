@@ -117,7 +117,8 @@ export const shortDate = (ms: number): string => new Date(ms).toLocaleDateString
 export function about(ms: number): string {
   const m = ms / 60_000;
   if (m <= 1) return 'Any moment';
-  if (m < 60) return `About ${m < 10 ? Math.ceil(m) : Math.round(m / 5) * 5} min`;
+  const rounded = m < 10 ? Math.ceil(m) : Math.round(m / 5) * 5;
+  if (rounded < 60) return `About ${rounded} min`;
   const h = m / 60;
   if (h < 36) return `About ${Math.round(h) || 1} hr`;
   return `About ${Math.round(h / 24)} days`;

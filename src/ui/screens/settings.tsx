@@ -231,14 +231,18 @@ export function Themes() {
 function describe(f: BackupFile): string {
   return f.savedAt ? `This file was saved ${shortDate(f.savedAt)}. It replaces what is on this device now.` : 'This file replaces what is on this device now.';
 }
+const MAX_BACKUP = 20_000_000;
+const TOO_BIG = 'This file is too large to open here. Nothing was changed.';
+const NOT_OURS = 'This file does not look like a Stillwater backup. Nothing was changed.';
 export function Backup() {
   const input = useRef<HTMLInputElement>(null);
-  const [bad, setBad] = useState(false);
+  const [bad, setBad] = useState<string | null>(null);
   const choose = async (file: File | undefined) => {
     if (!file) return;
-    const f = file.size < 20_000_000 ? readBackup(await file.text()) : null;
-    if (!f) return setBad(true);
-    setBad(false);
+    if (file.size > MAX_BACKUP) return setBad(TOO_BIG);
+    const f = readBackup(await file.text());
+    if (!f) return setBad(NOT_OURS);
+    setBad(null);
     openDialog('Replace your progress?', () => (
       <>
         <h2 id="ov-title">Replace your progress?</h2>
@@ -247,7 +251,7 @@ export function Backup() {
         <Button wide onClick={async () => {
           const ok = await app.importSave(f.save);
           closeOverlay();
-          if (!ok) return setBad(true);
+          if (!ok) return setBad(NOT_OURS);
           if (f.ui) restoreUi(f.ui);
           home();
           toast('Welcome back. Everything is here.', { tone: 'good' });
@@ -281,7 +285,7 @@ export function Backup() {
       <section class="card"><h2>Import backup</h2><p>Replaces what is on this device.</p>
         <input ref={input} type="file" accept=".json,.txt,application/json,text/plain" hidden onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; void choose(f); }} />
         <Button icon="upload-simple" onClick={() => input.current?.click()}>Choose a file</Button>
-        {bad && <p role="status" class="soft">This file does not look like a Stillwater backup. Nothing was changed.</p>}
+        {bad && <p role="status" class="soft">{bad}</p>}
       </section>
       <section class="card"><h2>Start over</h2><p>Clears every game and petal on this device. We ask twice.</p><Button kind="text" onClick={reset}>Start over</Button></section>
     </Page>

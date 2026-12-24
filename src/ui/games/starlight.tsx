@@ -1,3 +1,4 @@
+import { gridKey } from '../grid';
 import { useRef, useState } from 'preact/hooks';
 import type { StarCell, StarlightEvent, StarlightHint } from '../../index';
 import { app, earning, tab } from '../state';
@@ -53,16 +54,11 @@ export function Starlight() {
     if (s) after(() => c.paint(s.cells, s.state));
   };
   const key = (e: KeyboardEvent) => {
-    const at = cursor ?? 0;
-    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: w, ArrowUp: -w }[e.key];
-    if (step !== undefined) {
-      e.preventDefault();
-      const to = at + step;
-      if (to >= 0 && to < w * h && (Math.abs(step) !== 1 || Math.floor(to / w) === Math.floor(at / w))) setCursor(to);
-    } else if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      after(() => c.setCell(at, g.cells[at] === brush ? 'empty' : brush));
-    }
+    const k = gridKey(cursor, e.key, w, h);
+    if (!k) return;
+    e.preventDefault();
+    setCursor(k.cursor);
+    if (k.act) after(() => c.setCell(k.cursor, g.cells[k.cursor] === brush ? 'empty' : brush));
   };
 
   if (g.solved) {

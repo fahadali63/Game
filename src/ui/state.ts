@@ -151,22 +151,38 @@ export let stack: Route[] = [{ name: 'home' }];
 export const route = (): Route => stack[stack.length - 1]!;
 export const TABS = ['home', 'album', 'soundscape', 'settings'];
 
+/**
+ * On the web each browser history entry holds the stack it shows and the stack
+ * before it, so the browser's Back and ours always agree.
+ */
+interface Entry {
+  stack: Route[];
+  prev: Route[] | null;
+}
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+function show(next: Route[], how: 'push' | 'replace' = 'push'): void {
+  if (!isNative) {
+    const entry: Entry = { stack: next, prev: how === 'push' ? stack : ((history.state as Entry | null)?.prev ?? null) };
+    if (how === 'push') history.pushState(entry, '');
+    else history.replaceState(entry, '');
+  }
+  stack = next;
+}
+
 export function go(name: string, extra: Omit<Route, 'name'> = {}): void {
-  stack = [...stack, { name, ...extra }];
-  if (!isNative) history.pushState({ d: stack.length }, '');
+  show([...stack, { name, ...extra }]);
   overlay = null;
   bump();
 }
 export function replace(name: string, extra: Omit<Route, 'name'> = {}): void {
-  stack = [...stack.slice(0, -1), { name, ...extra }];
+  show([...stack.slice(0, -1), { name, ...extra }], 'replace');
   overlay = null;
   bump();
 }
 /** Switch to a top-level place. */
 export function tab(name: string): void {
   if (route().name === name && stack.length <= 2) return;
-  stack = name === 'home' ? [{ name: 'home' }] : [{ name: 'home' }, { name }];
-  if (!isNative) history.pushState({ d: stack.length }, '');
+  show(name === 'home' ? [{ name: 'home' }] : [{ name: 'home' }, { name }]);
   overlay = null;
   bump();
 }
@@ -180,7 +196,12 @@ export function back(): boolean {
     return true;
   }
   if (stack.length <= 1) return false;
-  stack = stack.slice(0, -1);
+  const to = stack.slice(0, -1);
+  if (!isNative && same((history.state as Entry | null)?.prev, to)) {
+    history.back(); // popstate shows it
+    return true;
+  }
+  show(to);
   bump();
   return true;
 }
@@ -192,10 +213,17 @@ export function initNav(): void {
     });
     return;
   }
-  addEventListener('popstate', () => {
-    const closing = overlay !== null;
-    back();
-    if (closing) history.pushState({}, '');
+  show(stack, 'replace');
+  addEventListener('popstate', (e) => {
+    const to = (e.state as Entry | null)?.stack ?? [{ name: 'home' }];
+    if (overlay) {
+      // Back closes what is open and stays on this screen.
+      history.pushState({ stack, prev: to } satisfies Entry, '');
+      closeOverlay();
+      return;
+    }
+    stack = to;
+    bump();
   });
 }
 
@@ -205,6 +233,7 @@ export interface Overlay {
   kind: 'sheet' | 'dialog';
   title: string;
   body: () => JSX.Element;
+  /** Runs once when this closes or another one takes its place. */
   onClose?: () => void;
 }
 export let overlay: Overlay | null = null;
@@ -218,7 +247,9 @@ export function openDialog(title: string, body: () => JSX.Element, onClose?: () 
 }
 function open(o: Overlay): void {
   if (!overlay) restoreFocus = document.activeElement as HTMLElement | null;
+  const before = overlay;
   overlay = o;
+  before?.onClose?.();
   app.ui('ui.open');
   bump();
 }
@@ -243,7 +274,10 @@ export let toasts: Toast[] = [];
 let toastId = 0;
 export function toast(text: string, opts: Partial<Omit<Toast, 'id' | 'text'>> = {}): void {
   const t: Toast = { id: ++toastId, text, tone: 'plain', ...opts };
-  toasts = [...toasts.filter((x) => x.text !== text), t].slice(-2);
+  const rest = toasts.filter((x) => x.text !== text);
+  // Two at a time, but a message that waits to be closed is never pushed out.
+  const passing = [...rest, t].filter((x) => !x.sticky).slice(-2);
+  toasts = [...rest, t].filter((x) => x.sticky || passing.includes(x));
   bump();
   if (!t.sticky) setTimeout(() => dismissToast(t.id), 3200);
 }
