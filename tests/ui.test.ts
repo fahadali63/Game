@@ -24,6 +24,8 @@ describe('ui: keyboard on a board', () => {
     expect(gridKey(4, 'ArrowRight', 5, 6)?.cursor).toBe(4);
     expect(gridKey(5, 'ArrowLeft', 5, 6)?.cursor).toBe(5);
     expect(gridKey(29, 'ArrowDown', 5, 6)?.cursor).toBe(29);
+    expect(gridKey(0, 'ArrowRight', 1, 6)?.cursor).toBe(0);
+    expect(gridKey(0, 'ArrowDown', 1, 6)?.cursor).toBe(1);
     expect(gridKey(0, 'Tab', 5, 6)).toBeNull();
   });
 });
@@ -57,6 +59,13 @@ describe('ui: overlays', () => {
     ui.openDialog('two', () => null as never);
     expect(closed).toHaveBeenCalledTimes(1);
     ui.closeOverlay();
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(ui.overlay).toBeNull();
+  });
+  it('runs the close callback when leaving for another screen', () => {
+    const closed = vi.fn();
+    ui.openSheet('one', () => null as never, closed);
+    ui.go('koi');
     expect(closed).toHaveBeenCalledTimes(1);
     expect(ui.overlay).toBeNull();
   });

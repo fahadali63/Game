@@ -171,19 +171,19 @@ function show(next: Route[], how: 'push' | 'replace' = 'push'): void {
 
 export function go(name: string, extra: Omit<Route, 'name'> = {}): void {
   show([...stack, { name, ...extra }]);
-  overlay = null;
+  leaveOverlay();
   bump();
 }
 export function replace(name: string, extra: Omit<Route, 'name'> = {}): void {
   show([...stack.slice(0, -1), { name, ...extra }], 'replace');
-  overlay = null;
+  leaveOverlay();
   bump();
 }
 /** Switch to a top-level place. */
 export function tab(name: string): void {
   if (route().name === name && stack.length <= 2) return;
   show(name === 'home' ? [{ name: 'home' }] : [{ name: 'home' }, { name }]);
-  overlay = null;
+  leaveOverlay();
   bump();
 }
 export function home(): void {
@@ -253,11 +253,14 @@ function open(o: Overlay): void {
   app.ui('ui.open');
   bump();
 }
-export function closeOverlay(): void {
+function leaveOverlay(): void {
   const o = overlay;
   overlay = null;
-  bump();
   o?.onClose?.();
+}
+export function closeOverlay(): void {
+  leaveOverlay();
+  bump();
   setTimeout(() => restoreFocus?.isConnected && restoreFocus.focus({ preventScroll: true }), 0);
 }
 

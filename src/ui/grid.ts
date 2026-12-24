@@ -10,6 +10,6 @@ export function gridKey(cursor: number | null, key: string, w: number, h: number
   if (cursor === null) return { cursor: 0, act: false };
   if (step === undefined) return { cursor, act: true };
   const to = cursor + step;
-  const inside = to >= 0 && to < w * h && (Math.abs(step) === w || Math.floor(to / w) === Math.floor(cursor / w));
+  const inside = to >= 0 && to < w * h && (key === 'ArrowDown' || key === 'ArrowUp' || Math.floor(to / w) === Math.floor(cursor / w));
   return { cursor: inside ? to : cursor, act: false };
 }
