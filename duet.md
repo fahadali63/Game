@@ -1,5 +1,7 @@
 # Stillwater: handoff to Duet
 
+> **Status:** the frontend described here is built. See `docs/design/UI.md`. This file stays as the reference for the engine API.
+
 You are taking over **design and frontend** for Stillwater, an offline phone app of calm, relaxing games. The backend is finished, wired and tested (560 tests, CI green, Android debug APK built by GitHub Actions). Your job has two parts:
 
 1. **Finish the Figma kit**: screens, motion and prototype.

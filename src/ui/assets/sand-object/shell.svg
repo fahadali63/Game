@@ -1,0 +1,14 @@
+<svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g filter="url(#filter0_f_11_778)">
+<ellipse cx="36" cy="61" rx="28" ry="7" fill="black" fill-opacity="0.22"/>
+</g>
+<path d="M36 30C27 30 21 38 21 46C21 49 23 52 26 53H46C49 52 51 49 51 46C51 38 45 30 36 30Z" fill="#F2D9C6"/>
+<path d="M36 32V52M29 34L32 52M43 34L40 52M24 40L30 52M48 40L42 52" stroke-width="1.4" stroke="#C9A48E"/>
+<defs>
+<filter id="filter0_f_11_778" x="4" y="50" width="64" height="22" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="2" result="effect1_foregroundBlur_11_778"/>
+</filter>
+</defs>
+</svg>
