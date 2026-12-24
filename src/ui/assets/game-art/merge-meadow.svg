@@ -1,0 +1,27 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g filter="url(#filter0_i_7_66)">
+<path d="M0 20C0 8.95431 8.95431 0 20 0H44C55.0457 0 64 8.95431 64 20V44C64 55.0457 55.0457 64 44 64H20C8.95431 64 0 55.0457 0 44V20Z" fill="url(#paint0_linear_7_66)"/>
+<ellipse cx="32" cy="40" rx="6" ry="10" fill="#F28BB0"/>
+<ellipse cx="25.0718" cy="36" rx="6" ry="10" transform="rotate(60 25.0718 36)" fill="#F28BB0"/>
+<ellipse cx="25.0718" cy="28" rx="6" ry="10" transform="rotate(120 25.0718 28)" fill="#F28BB0"/>
+<ellipse cx="32" cy="24" rx="6" ry="10" fill="#F28BB0"/>
+<ellipse cx="38.9282" cy="28" rx="6" ry="10" transform="rotate(-120 38.9282 28)" fill="#F28BB0"/>
+<ellipse cx="38.9282" cy="36" rx="6" ry="10" transform="rotate(-60 38.9282 36)" fill="#F28BB0"/>
+<circle cx="32" cy="32" r="6" fill="#FFE9A8"/>
+</g>
+<defs>
+<filter id="filter0_i_7_66" x="0" y="0" width="64" height="64" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="1"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.14 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_7_66"/>
+</filter>
+<linearGradient id="paint0_linear_7_66" x1="32" y1="0" x2="32" y2="64" gradientUnits="userSpaceOnUse">
+<stop stop-color="#2E5A3A"/>
+<stop offset="1" stop-color="#12241A"/>
+</linearGradient>
+</defs>
+</svg>

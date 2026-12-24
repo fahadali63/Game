@@ -23,3 +23,12 @@ Run `npm run android:sync` again whenever the web code changes.
 ## iOS
 
 iOS builds need a Mac with Xcode. On that Mac run `npx cap add ios`, then `npm run build && npx cap sync ios` and `npx cap open ios`.
+
+## Make a release
+
+1. Raise the version in `package.json`, and `versionCode` and `versionName` in `android/app/build.gradle`.
+2. Write the notes in `docs/releases/v<version>.md` and push.
+3. The **Release** workflow builds the APK and the web version, opens the APK on an Android emulator, and leaves a draft on the Releases page.
+4. Look at the `check-*.png` pictures, delete them and publish. That creates the tag.
+
+The APK is signed with a test key that changes with each build, so Android will not install one release over another. Set up your own signing key before the Play Store, or before a second release.

@@ -1,6 +1,6 @@
 {
   "name": "stillwater",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Stillwater: a calm, offline collection of relaxing games for phones.",
   "type": "module",
@@ -16,10 +16,16 @@
     "android:open": "cap open android"
   },
   "dependencies": {
+    "@capacitor-community/keep-awake": "^9.0.0",
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
     "@capacitor/haptics": "^9.0.0",
-    "@capacitor/preferences": "^9.0.2"
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/share": "^9.0.3",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@capacitor/android": "^9.2.0",

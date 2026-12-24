@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Stillwater',
   webDir: 'dist',
   android: {
-    backgroundColor: '#0B1420',
+    backgroundColor: '#142520',
   },
 };
 

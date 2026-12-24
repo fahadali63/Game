@@ -15,7 +15,7 @@ import { BREATH_BY_ID, breathAt, phaseChangesBetween, type BreathFrame, type Bre
 import { DECORATIONS, GardenGame, SPECIES, type GardenEvent } from '../engine/games/garden/garden';
 import { LanternGame, generateLanternPuzzle, lanternParamsForLevel as lanternParams, type LanternEvent } from '../engine/games/lanterns/lanterns';
 import { MeadowGame, DEFAULT_MEADOW, type MeadowEvent } from '../engine/games/meadow/meadow';
-import { SandGallery, SandStoneGame, OBJECT_KINDS, emptyGarden, type ObjectKind, type RakeTool, type SandEvent } from '../engine/games/sandstone/sandstone';
+import { SandGallery, SandStoneGame, OBJECT_KINDS, emptyGarden, type ObjectKind, type RakeTool, type SandEvent, type SandTheme } from '../engine/games/sandstone/sandstone';
 import { TidePoolsGame, generateTidePuzzle, tideParamsForLevel as tideParams, type TideEvent } from '../engine/games/tidepools/tidepools';
 import {
   DAILY_REWARD,
@@ -378,6 +378,7 @@ export class Stillwater {
     this.reloadGames();
     recordVisit(fresh.progress, this.clock.now());
     this.audio?.apply(fresh.settings);
+    this.haptics.strength = fresh.settings.haptics;
     this.changed('app');
   }
 
@@ -910,6 +911,13 @@ class SandController {
   remove(id: string): SandEvent[] {
     return this.after(this.game.remove(id));
   }
+  /** Change the sand colour. Saved, and undoable like any other edit. */
+  setTheme(theme: SandTheme): void {
+    this.game.setTheme(theme);
+    this.app.cue({ sound: 'ui.toggle', haptic: 'select' });
+    this.persist();
+    this.app.changed('sandstone');
+  }
   clearSand(): SandEvent[] {
     return this.after(this.game.clearSand());
   }
@@ -973,11 +981,14 @@ export interface BreathSession {
   cycles: number;
   /** Call every animation frame. Fires haptic/sound cues on phase changes. */
   frame(): BreathFrame;
+  /** Hold the session where it is. Paused time is not counted as breathing. */
+  pause(): void;
+  resume(): void;
   stop(): void;
 }
 
 class BreatheController {
-  private active: { pattern: BreathPattern; cycles: number; start: number; last: number; done: boolean } | null = null;
+  private active: { pattern: BreathPattern; cycles: number; start: number; last: number; done: boolean; pausedAt: number | null } | null = null;
 
   constructor(private app: Stillwater) {}
 
@@ -985,20 +996,39 @@ class BreatheController {
     const pattern = BREATH_BY_ID[patternId] ?? BREATH_BY_ID.calm!;
     const n = Math.max(1, Math.min(60, Math.floor(cycles)));
     const now = this.app.clock.now();
-    this.active = { pattern, cycles: n, start: now, last: 0, done: false };
+    this.active = { pattern, cycles: n, start: now, last: 0, done: false, pausedAt: null };
     this.app.cue({ sound: 'breathe.bowl', haptic: 'breathIn' });
     return {
       pattern,
       cycles: n,
       frame: () => this.frame(),
+      pause: () => this.pause(),
+      resume: () => this.resume(),
       stop: () => this.stop(false),
     };
+  }
+
+  private pause(): void {
+    const a = this.active;
+    if (a && !a.done && a.pausedAt === null) a.pausedAt = this.app.clock.now();
+  }
+
+  private resume(): void {
+    const a = this.active;
+    if (!a || a.pausedAt === null) return;
+    a.start += Math.max(0, this.app.clock.now() - a.pausedAt);
+    a.pausedAt = null;
+  }
+
+  /** Session clock: stands still while paused. */
+  private elapsed(a: { start: number; pausedAt: number | null }): number {
+    return (a.pausedAt ?? this.app.clock.now()) - a.start;
   }
 
   private frame(): BreathFrame {
     const a = this.active;
     if (!a) return breathAt(BREATH_BY_ID.calm!, 0, 1);
-    const elapsed = this.app.clock.now() - a.start;
+    const elapsed = this.elapsed(a);
     const f = breathAt(a.pattern, elapsed, a.cycles);
     if (!a.done) {
       for (const ph of phaseChangesBetween(a.pattern, a.last, Math.min(elapsed, cycleEnd(a.pattern, a.cycles)))) {
@@ -1015,7 +1045,7 @@ class BreatheController {
     if (!a || a.done) return;
     a.done = true;
     const s = this.app.stats('breathe');
-    s.timeMs += Math.max(0, Math.min(this.app.clock.now() - a.start, cycleEnd(a.pattern, a.cycles)));
+    s.timeMs += Math.max(0, Math.min(this.elapsed(a), cycleEnd(a.pattern, a.cycles)));
     if (completed) {
       s.completions++;
       this.app.reward(3 + Math.floor(a.cycles / 4), 'breathe', 'breathe');

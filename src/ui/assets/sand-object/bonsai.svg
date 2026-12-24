@@ -1,0 +1,17 @@
+<svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g filter="url(#filter0_f_11_783)">
+<ellipse cx="36" cy="61" rx="28" ry="7" fill="black" fill-opacity="0.22"/>
+</g>
+<path d="M47 50H25C23.3431 50 22 51.3431 22 53V57C22 58.6569 23.3431 60 25 60H47C48.6569 60 50 58.6569 50 57V53C50 51.3431 48.6569 50 47 50Z" fill="#5C4A3D"/>
+<path d="M36 50C36 42 32 38 34 30" stroke-width="4" stroke-linecap="round" stroke="#6B4F3A"/>
+<path d="M26 36C32.6274 36 38 32.4183 38 28C38 23.5817 32.6274 20 26 20C19.3726 20 14 23.5817 14 28C14 32.4183 19.3726 36 26 36Z" fill="#5E8C55"/>
+<path d="M44 31C51.732 31 58 26.9706 58 22C58 17.0294 51.732 13 44 13C36.268 13 30 17.0294 30 22C30 26.9706 36.268 31 44 31Z" fill="#6F9E63"/>
+<path d="M36 22C40.9706 22 45 19.3137 45 16C45 12.6863 40.9706 10 36 10C31.0294 10 27 12.6863 27 16C27 19.3137 31.0294 22 36 22Z" fill="#7DAF70"/>
+<defs>
+<filter id="filter0_f_11_783" x="4" y="50" width="64" height="22" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="2" result="effect1_foregroundBlur_11_783"/>
+</filter>
+</defs>
+</svg>

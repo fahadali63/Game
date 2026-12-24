@@ -1,6 +1,6 @@
 # Credits
 
-Stillwater uses only public domain audio and open source libraries. Audio is
+Stillwater uses public domain audio, open source libraries and an open source font and icon set. Audio is
 CC0 1.0. Attribution is not required, but we credit everyone below.
 
 ## Sound effects
@@ -44,3 +44,8 @@ Background music is generated live in the app. No recordings are used.
 - Vite, MIT
 - Vitest, MIT
 - TypeScript, Apache-2.0
+
+## Type and icons
+
+- [Figtree](https://github.com/erikdkennedy/figtree), SIL Open Font License 1.1
+- [Phosphor Icons](https://github.com/phosphor-icons/core), MIT
